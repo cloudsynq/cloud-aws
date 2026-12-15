@@ -12,6 +12,8 @@ By **Sahil Kumar** · AWS Certified Solutions Architect – Associate
 
 [Full syllabus, unit by unit](syllabus.html) · [Recommended books and docs](resources.md)
 
+**Practice:** [AWS Practice Question Bank](question-bank/) — 70 multiple-choice and 30 short-answer questions, with an answer key at the end.
+
 ## Contents
 
 ### 00 · Introduction to Cloud Computing
@@ -68,9 +70,55 @@ nobody expects — a dead server being replaced without anyone being told.
 
 [Theory notes](08-auto-scaling/theory-notes.html)
 
+### 09 · Route 53 &amp; CloudFront
+Domain names, hosted zones and routing policies, then delivering content
+from the edge location closest to each user.
+
+[Theory notes](09-route53-cloudfront/theory-notes.html) · [Hands-on lab](09-route53-cloudfront/lab-route53.html)
+
+### 10 · Amazon RDS &amp; Aurora
+A managed relational database: engines, backups, Multi-AZ and read
+replicas, and what Aurora changes.
+
+[Theory notes](10-rds-aurora/theory-notes.html)
+
+### 11 · DynamoDB &amp; ElastiCache
+A NoSQL table that scales without servers, and an in-memory cache that
+takes repeated reads off the database.
+
+[Theory notes](11-dynamodb-elasticache/theory-notes.html)
+
+### 12 · Lambda &amp; API Gateway
+Running code without a server, and giving it a public HTTPS address.
+
+[Theory notes](12-lambda-api-gateway/theory-notes.html)
+
+### 13 · SQS, SNS &amp; EventBridge
+Queues, notifications and events — letting parts of an app talk without
+waiting for each other.
+
+[Theory notes](13-sqs-sns-eventbridge/theory-notes.html)
+
+### 14 · Containers: ECS, EKS &amp; Fargate
+Images, registries and the three ways to run containers on AWS.
+
+[Theory notes](14-containers/theory-notes.html)
+
+### 15 · Security: KMS, WAF, Shield &amp; GuardDuty
+Encryption keys, a firewall for web requests, DDoS protection and threat
+detection.
+
+[Theory notes](15-security/theory-notes.html)
+
+## Practice
+
+[AWS Practice Question Bank](question-bank/) — 70 multiple-choice and 30
+short-answer questions on chapters 00 to 15. Write your answers first, then
+check the answer key at the end.
+
 ## Still to Come
 
-Auto Scaling lab · Route 53 · CloudFront · Amazon RDS · DynamoDB ·
-AWS Lambda · Cost Explorer and billing
+Backup and disaster recovery · CloudFormation · Cost Explorer and the
+Well-Architected Framework · Migration · Course revision
 
 *New chapters are added after every class. Bookmark this page — the link never changes.*

@@ -1,0 +1,854 @@
+<title>Route 53 & CloudFront — Theory Notes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #faf8f4;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #ea580c;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --yellow-bg: #fefce8;
+    --yellow-border: #ca8a04;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --border: #e7e5e4;
+    --card: #ffffff;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fb923c;
+      --blue: #60a5fa; --blue-bg: #1e3a5f22; --green: #4ade80;
+      --green-bg: #0d281822; --yellow-bg: #1c170022; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e1065aa; --border: #292524;
+      --card: #1c1917; --q-bg: #1c0f0522; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fb923c;
+    --blue: #60a5fa; --blue-bg: #1e3a5f22; --green: #4ade80;
+    --green-bg: #0d281822; --yellow-bg: #1c170022; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e1065aa; --border: #292524;
+    --card: #1c1917; --q-bg: #1c0f0522; --q-border: #f97316;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* ── Top badge ── */
+  .doc-header {
+    background: var(--accent);
+    color: white;
+    border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+    margin-bottom: 0;
+  }
+  .doc-eyebrow { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.9rem; opacity: 0.8; margin-top: 8px; }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 20px 36px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+    border-radius: 0 0 12px 12px;
+    margin-bottom: 40px;
+  }
+  .toc-link {
+    font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    text-decoration: none; padding: 4px 12px;
+    background: var(--q-bg); border-radius: 20px;
+    border: 1px solid var(--accent);
+    transition: background 0.15s;
+  }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 56px; }
+  .section-num {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 4px;
+  }
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+    font-weight: 700; color: var(--fg); margin-bottom: 20px;
+    padding-bottom: 12px; border-bottom: 2px solid var(--border);
+  }
+
+  /* ── Subsections ── */
+  .sub-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem; font-weight: 600; color: var(--fg);
+    margin: 28px 0 10px;
+  }
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.97rem; }
+  strong { color: var(--fg); }
+
+  /* ── Callout boxes ── */
+  .callout {
+    border-radius: 10px; padding: 16px 20px; margin: 20px 0;
+    border-left: 4px solid;
+  }
+  .callout-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.93rem; }
+  .callout.analogy { background: var(--blue-bg); border-color: var(--blue); }
+  .callout.analogy .callout-title { color: var(--blue); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* ── Quick Question ── */
+  .quick-q {
+    background: var(--q-bg); border: 1.5px solid var(--q-border);
+    border-radius: 10px; padding: 16px 20px; margin: 24px 0;
+  }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer {
+    display: none; margin-top: 12px; padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.88rem; color: var(--green); font-weight: 600;
+  }
+  .qq-answer.show { display: block; }
+  .reveal-btn {
+    margin-top: 10px; background: var(--accent); color: white;
+    border: none; border-radius: 6px; padding: 6px 16px;
+    font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* ── Concept table ── */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--q-bg); }
+
+  /* ── Diagram wrapper ── */
+  .diagram-wrap {
+    background: var(--paper); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px 20px; margin: 24px 0;
+    overflow-x: auto;
+  }
+  .diagram-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* ── Summary box ── */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .sc-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 8px; }
+  .sc-val { font-size: 0.95rem; font-weight: 500; color: var(--fg); }
+
+  /* ── Routing policy cards ── */
+  .policy-grid { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+  .policy-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .policy-num { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--accent); min-width: 28px; }
+  .policy-body { flex: 1; min-width: 0; }
+  .policy-name { font-weight: 600; font-size: 0.95rem; color: var(--fg); margin-bottom: 3px; }
+  .policy-desc { font-size: 0.88rem; color: var(--fg2); }
+  .policy-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 4px; font-style: italic; }
+
+  /* ── Record types ── */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.9rem; min-width: 70px; color: var(--accent); background: var(--q-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  /* divider */
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* step flow */
+  .steps { display: flex; flex-direction: column; gap: 0; margin: 16px 0; }
+  .step { display: flex; gap: 16px; align-items: flex-start; padding: 12px 0; }
+  .step-num { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.85rem; }
+  .step-body { flex: 1; min-width: 0; padding-top: 4px; }
+  .step-title { font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+  .step-desc { font-size: 0.88rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 16px; background: var(--border); margin-left: 15px; }
+
+  /* highlight inline */
+  .hl { background: var(--q-bg); color: var(--accent); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+</style>
+
+<!-- HEADER -->
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Module 08 &amp; 09 · Theory Notes</div>
+  <div class="doc-title">Route 53 &amp; CloudFront (CDN)</div>
+  <div class="doc-sub">DNS Service · Content Delivery Network · 1st Semester Cloud Computing</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#part1">Part 1: What is DNS?</a>
+  <a class="toc-link" href="#part2">Route 53</a>
+  <a class="toc-link" href="#part3">Routing Policies</a>
+  <a class="toc-link" href="#part4">What is CDN?</a>
+  <a class="toc-link" href="#part5">CloudFront</a>
+  <a class="toc-link" href="#part6">Summary</a>
+</div>
+
+<!-- ══════════════════ SECTION 1: DNS ══════════════════ -->
+<div class="section" id="part1">
+  <div class="section-num">Part 1 of 6</div>
+  <div class="section-title">What is DNS? (Before Route 53)</div>
+
+  <p>To understand Route 53, we first need to understand <strong>DNS — Domain Name System</strong>. DNS is the system that converts a website name (like <em>google.com</em>) into an IP address (like <em>142.250.183.46</em>) that computers can actually use to connect.</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real Life Analogy 📱</div>
+    <p>Think of your <strong>mobile phone's contact list</strong>. You don't remember your friend's phone number (like 9876543210). You just search "Rahul" and your phone finds the number for you. <br><br>
+    DNS works exactly the same way. You type <strong>amazon.com</strong> (the name). DNS finds the actual <strong>IP address</strong> for you. Without DNS, you would have to remember the IP address of every website!</p>
+  </div>
+
+  <div class="sub-title">How DNS Works — Step by Step</div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">You type "www.amazon.com" in browser</div>
+        <div class="step-desc">Your browser needs to find the IP address for this name.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Your computer checks its local cache first</div>
+        <div class="step-desc">If you visited recently, the answer is already saved. If not, it asks the DNS Resolver.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">DNS Resolver asks the Root DNS Server</div>
+        <div class="step-desc">Root server says: "I don't know, but go ask the .com server."</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">.com server says: "Ask amazon's DNS server"</div>
+        <div class="step-desc">Each level narrows it down — like asking for directions step by step.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Amazon's DNS server gives the final IP address</div>
+        <div class="step-desc">Your browser now has the IP and connects directly to Amazon's server. All of this happens in milliseconds!</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">DNS Lookup Flow</div>
+    <svg viewBox="0 0 700 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/>
+        </marker>
+      </defs>
+      <!-- boxes -->
+      <rect x="10" y="55" width="100" height="50" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+      <text x="60" y="76" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#c2410c">Your</text>
+      <text x="60" y="90" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#c2410c">Browser</text>
+      <text x="60" y="122" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" fill="#78716c">Step 1</text>
+
+      <rect x="150" y="55" width="100" height="50" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="200" y="76" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#1d4ed8">DNS</text>
+      <text x="200" y="90" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#1d4ed8">Resolver</text>
+      <text x="200" y="122" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" fill="#78716c">Step 2</text>
+
+      <rect x="290" y="55" width="100" height="50" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+      <text x="340" y="76" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#15803d">Root DNS</text>
+      <text x="340" y="90" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#15803d">Server</text>
+      <text x="340" y="122" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" fill="#78716c">Step 3</text>
+
+      <rect x="430" y="55" width="100" height="50" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="480" y="76" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#7c3aed">.com DNS</text>
+      <text x="480" y="90" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#7c3aed">Server</text>
+      <text x="480" y="122" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" fill="#78716c">Step 4</text>
+
+      <rect x="570" y="55" width="110" height="50" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+      <text x="625" y="76" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#c2410c">Route 53</text>
+      <text x="625" y="90" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" font-weight="600" fill="#c2410c">(amazon's DNS)</text>
+      <text x="625" y="122" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" fill="#78716c">Step 5 → IP!</text>
+
+      <!-- arrows -->
+      <line x1="112" y1="80" x2="148" y2="80" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="252" y1="80" x2="288" y2="80" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="392" y1="80" x2="428" y2="80" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="532" y1="80" x2="568" y2="80" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- label -->
+      <text x="350" y="20" text-anchor="middle" font-size="11" font-family="Inter,sans-serif" font-weight="600" fill="#44403c">You type: www.amazon.com → DNS returns: 205.251.242.103</text>
+    </svg>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">What does DNS do?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Stores files in the cloud</div>
+      <div class="qq-opt">B. Converts domain names (like google.com) into IP addresses</div>
+      <div class="qq-opt">C. Creates EC2 instances automatically</div>
+      <div class="qq-opt">D. Encrypts your internet traffic</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — DNS converts human-readable names into IP addresses that computers use.</div>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 2: ROUTE 53 ══════════════════ -->
+<div class="section" id="part2">
+  <div class="section-num">Part 2 of 6</div>
+  <div class="section-title">Amazon Route 53</div>
+
+  <p>Amazon <strong>Route 53</strong> is AWS's managed <strong>DNS service</strong>. It routes users to your applications — whether hosted on EC2, S3, Load Balancers, or even outside AWS.</p>
+
+  <div class="callout note">
+    <div class="callout-title">Why "53"?</div>
+    <p>DNS traffic runs on <strong>port 53</strong>. That's where the name comes from — "Route" (routing) + "53" (port number). Simple!</p>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real Life Analogy 🏢</div>
+    <p>Imagine a large shopping mall. You enter the main gate and ask the <strong>information desk</strong>: "Where is the food court?" The person at the desk checks the directory and says "3rd floor, left side."<br><br>
+    <strong>Route 53 is that information desk.</strong> When a user asks "where is myapp.com?", Route 53 checks its records and says "go to this IP address."</p>
+  </div>
+
+  <div class="sub-title">What Route 53 Can Do</div>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="sc-title">1. Domain Registration</div>
+      <div class="sc-val">Buy a domain name (like myshop.com) directly from AWS</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-title">2. DNS Routing</div>
+      <div class="sc-val">Route traffic to your EC2, S3, Load Balancer, or any server</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-title">3. Health Checks</div>
+      <div class="sc-val">Automatically stop sending traffic to a server that is down</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-title">4. Traffic Management</div>
+      <div class="sc-val">Split traffic between multiple servers based on rules</div>
+    </div>
+  </div>
+
+  <div class="sub-title">DNS Record Types</div>
+  <p>Route 53 uses <strong>DNS Records</strong> to store information about your domain. The most important ones:</p>
+
+  <div style="margin: 16px 0;">
+    <div class="record-row">
+      <div class="rec-name">A</div>
+      <div>
+        <div class="rec-desc"><strong>Address Record</strong> — Maps a domain name to an IPv4 address.</div>
+        <div class="rec-ex">Example: myshop.com → 192.168.1.10</div>
+      </div>
+    </div>
+    <div class="record-row">
+      <div class="rec-name">AAAA</div>
+      <div>
+        <div class="rec-desc"><strong>IPv6 Address Record</strong> — Same as A record but for IPv6 addresses.</div>
+        <div class="rec-ex">Example: myshop.com → 2001:0db8::1</div>
+      </div>
+    </div>
+    <div class="record-row">
+      <div class="rec-name">CNAME</div>
+      <div>
+        <div class="rec-desc"><strong>Canonical Name</strong> — Maps one domain name to another domain name (alias).</div>
+        <div class="rec-ex">Example: www.myshop.com → myshop.com (so "www" works too)</div>
+      </div>
+    </div>
+    <div class="record-row">
+      <div class="rec-name">MX</div>
+      <div>
+        <div class="rec-desc"><strong>Mail Exchange</strong> — Points to the email server for your domain.</div>
+        <div class="rec-ex">Example: Send emails @myshop.com to mail server at mail.myshop.com</div>
+      </div>
+    </div>
+    <div class="record-row">
+      <div class="rec-name">TTL</div>
+      <div>
+        <div class="rec-desc"><strong>Time To Live</strong> — How many seconds should the DNS answer be cached by browsers/servers.</div>
+        <div class="rec-ex">Example: TTL = 300 means the answer is cached for 5 minutes</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">You want to map your domain "myapp.com" to your EC2 server's IP address (54.21.33.10). Which DNS record type should you use?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. MX Record</div>
+      <div class="qq-opt">B. CNAME Record</div>
+      <div class="qq-opt">C. A Record</div>
+      <div class="qq-opt">D. TTL Record</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — A Record maps a domain directly to an IPv4 address.</div>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 3: ROUTING POLICIES ══════════════════ -->
+<div class="section" id="part3">
+  <div class="section-num">Part 3 of 6</div>
+  <div class="section-title">Route 53 — Routing Policies</div>
+
+  <p>Route 53 is not just a simple DNS lookup. It can <strong>intelligently decide</strong> which server to send a user to, based on different rules. These rules are called <strong>Routing Policies</strong>.</p>
+
+  <div class="policy-grid">
+    <div class="policy-card">
+      <div class="policy-num">1</div>
+      <div class="policy-body">
+        <div class="policy-name">Simple Routing</div>
+        <div class="policy-desc">One domain → One server. No conditions, no logic. Just send everyone to the same place.</div>
+        <div class="policy-ex">Like: "myshop.com always goes to 10.0.0.1"</div>
+      </div>
+    </div>
+    <div class="policy-card">
+      <div class="policy-num">2</div>
+      <div class="policy-body">
+        <div class="policy-name">Weighted Routing</div>
+        <div class="policy-desc">Split traffic between multiple servers by percentage. Useful for A/B testing or gradual deployments.</div>
+        <div class="policy-ex">Like: "Send 80% traffic to Server A (old), 20% to Server B (new version)"</div>
+      </div>
+    </div>
+    <div class="policy-card">
+      <div class="policy-num">3</div>
+      <div class="policy-body">
+        <div class="policy-name">Latency-Based Routing</div>
+        <div class="policy-desc">Send users to the server that gives them the fastest response — based on network latency.</div>
+        <div class="policy-ex">Like: "User from Mumbai → Mumbai server. User from US → US server."</div>
+      </div>
+    </div>
+    <div class="policy-card">
+      <div class="policy-num">4</div>
+      <div class="policy-body">
+        <div class="policy-name">Failover Routing</div>
+        <div class="policy-desc">Primary server gets all traffic. If it goes down (health check fails), Route 53 automatically switches to the backup server.</div>
+        <div class="policy-ex">Like: "Main server is up? Send traffic there. Down? Switch to backup."</div>
+      </div>
+    </div>
+    <div class="policy-card">
+      <div class="policy-num">5</div>
+      <div class="policy-body">
+        <div class="policy-name">Geolocation Routing</div>
+        <div class="policy-desc">Route users based on their geographic location (country/continent).</div>
+        <div class="policy-ex">Like: "Users from India → India server (Hindi content). Users from US → US server (English)."</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Failover Routing — Route 53 Health Check</div>
+    <svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:0 auto">
+      <defs>
+        <marker id="arr2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/>
+        </marker>
+        <marker id="arr3" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#15803d"/>
+        </marker>
+        <marker id="arr4" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+      <!-- User -->
+      <circle cx="60" cy="100" r="30" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+      <text x="60" y="96" text-anchor="middle" font-size="10" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">User</text>
+      <text x="60" y="110" text-anchor="middle" font-size="9" fill="#78716c" font-family="Inter,sans-serif">visits</text>
+
+      <!-- Route 53 -->
+      <rect x="160" y="70" width="120" height="60" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="220" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c" font-family="Space Grotesk,sans-serif">Route 53</text>
+      <text x="220" y="110" text-anchor="middle" font-size="9" fill="#78716c" font-family="Inter,sans-serif">Health Check</text>
+      <text x="220" y="123" text-anchor="middle" font-size="9" fill="#78716c" font-family="Inter,sans-serif">every 30s</text>
+
+      <!-- Primary -->
+      <rect x="380" y="20" width="130" height="60" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+      <text x="445" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d" font-family="Space Grotesk,sans-serif">Primary Server</text>
+      <text x="445" y="60" text-anchor="middle" font-size="9" fill="#166534" font-family="Inter,sans-serif">✅ HEALTHY</text>
+      <text x="445" y="73" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">ap-south-1</text>
+
+      <!-- Backup -->
+      <rect x="380" y="120" width="130" height="60" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="445" y="144" text-anchor="middle" font-size="10" font-weight="700" fill="#ef4444" font-family="Space Grotesk,sans-serif">Backup Server</text>
+      <text x="445" y="160" text-anchor="middle" font-size="9" fill="#b91c1c" font-family="Inter,sans-serif">🔴 STANDBY</text>
+      <text x="445" y="173" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">us-east-1</text>
+
+      <!-- Arrows -->
+      <line x1="92" y1="100" x2="158" y2="100" stroke="#c2410c" stroke-width="1.5" marker-end="url(#arr2)"/>
+      <line x1="282" y1="85" x2="378" y2="55" stroke="#15803d" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <text x="310" y="62" font-size="8" fill="#15803d" font-family="Inter,sans-serif">Normal traffic</text>
+      <line x1="282" y1="115" x2="378" y2="145" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr4)"/>
+      <text x="295" y="140" font-size="8" fill="#ef4444" font-family="Inter,sans-serif">If primary fails →</text>
+    </svg>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 3</div>
+    <div class="qq-text">A company wants to test a new version of their website by sending only 10% of users to it. Which Route 53 routing policy should they use?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Simple Routing</div>
+      <div class="qq-opt">B. Weighted Routing</div>
+      <div class="qq-opt">C. Failover Routing</div>
+      <div class="qq-opt">D. Geolocation Routing</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — Weighted Routing allows you to split traffic by percentage. 10% → new version, 90% → old version.</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══════════════════ SECTION 4: CDN ══════════════════ -->
+<div class="section" id="part4">
+  <div class="section-num">Part 4 of 6</div>
+  <div class="section-title">What is a CDN?</div>
+
+  <p>CDN stands for <strong>Content Delivery Network</strong>. It is a network of servers placed at multiple locations around the world that deliver content (images, videos, web pages) to users from the server closest to them — making the website much faster.</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real Life Analogy 🏭</div>
+    <p>Imagine a biscuit company in Mumbai. They make Parle-G in Mumbai. If someone in Delhi wants to buy it, the biscuit has to travel 1500 km — slow and expensive. <br><br>
+    So the company sets up <strong>warehouses (distribution centers)</strong> in Delhi, Kolkata, Bangalore, etc. Now when someone in Delhi wants Parle-G, it comes from the Delhi warehouse — <strong>faster and cheaper</strong>.<br><br>
+    <strong>CDN = Those local warehouses.</strong> Your website files are stored in servers closer to the user, so they load faster.</p>
+  </div>
+
+  <div class="sub-title">Why CDN is Important</div>
+  <p>Without CDN, every user request goes all the way to your <strong>origin server</strong> (your main server in one region). This causes:</p>
+  <ul style="padding-left: 20px; color: var(--fg2); font-size: 0.95rem; line-height: 2;">
+    <li><strong>High latency</strong> — Users far from your server experience slow load times</li>
+    <li><strong>High origin load</strong> — Your main server handles every single request</li>
+    <li><strong>High data transfer cost</strong> — All traffic goes through your origin</li>
+  </ul>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Without CDN vs With CDN</div>
+    <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:0 auto">
+      <!-- WITHOUT CDN side -->
+      <text x="170" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444" font-family="Space Grotesk,sans-serif">Without CDN ❌</text>
+      <!-- origin -->
+      <rect x="110" y="30" width="120" height="45" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="170" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="#ef4444" font-family="Inter,sans-serif">Origin Server</text>
+      <text x="170" y="66" text-anchor="middle" font-size="9" fill="#78716c" font-family="Inter,sans-serif">(Mumbai only)</text>
+      <!-- users -->
+      <circle cx="40" cy="140" r="22" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="40" y="137" text-anchor="middle" font-size="8" fill="#c2410c" font-family="Inter,sans-serif">User</text>
+      <text x="40" y="149" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">London</text>
+      <circle cx="170" cy="165" r="22" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="170" y="162" text-anchor="middle" font-size="8" fill="#c2410c" font-family="Inter,sans-serif">User</text>
+      <text x="170" y="174" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">Delhi</text>
+      <circle cx="300" cy="140" r="22" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="300" y="137" text-anchor="middle" font-size="8" fill="#c2410c" font-family="Inter,sans-serif">User</text>
+      <text x="300" y="149" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">Tokyo</text>
+      <!-- long arrows to origin -->
+      <path d="M62,130 Q100,80 108,70" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4,2" fill="none"/>
+      <path d="M170,142 L170,76" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4,2" fill="none"/>
+      <path d="M278,130 Q230,80 232,72" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4,2" fill="none"/>
+      <text x="170" y="210" text-anchor="middle" font-size="9" fill="#ef4444" font-family="Inter,sans-serif">All users hit origin → Slow! 🐢</text>
+
+      <!-- DIVIDER -->
+      <line x1="340" y1="10" x2="340" y2="230" stroke="#e7e5e4" stroke-width="1.5" stroke-dasharray="6,3"/>
+
+      <!-- WITH CDN side -->
+      <text x="510" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d" font-family="Space Grotesk,sans-serif">With CDN ✅</text>
+      <!-- origin -->
+      <rect x="460" y="30" width="100" height="40" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+      <text x="510" y="52" text-anchor="middle" font-size="9" font-weight="600" fill="#15803d" font-family="Inter,sans-serif">Origin Server</text>
+      <text x="510" y="64" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">(Mumbai)</text>
+      <!-- edge locations -->
+      <rect x="360" y="90" width="80" height="34" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="400" y="109" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">Edge London</text>
+      <rect x="455" y="110" width="80" height="34" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="495" y="129" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">Edge Delhi</text>
+      <rect x="550" y="90" width="80" height="34" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="590" y="109" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">Edge Tokyo</text>
+      <!-- users (cdn side) -->
+      <circle cx="380" cy="185" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="380" y="182" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">London</text>
+      <text x="380" y="193" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+      <circle cx="495" cy="195" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="495" y="192" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">Delhi</text>
+      <text x="495" y="203" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+      <circle cx="600" cy="185" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="600" y="182" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">Tokyo</text>
+      <text x="600" y="193" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+      <!-- arrows -->
+      <line x1="380" y1="164" x2="395" y2="126" stroke="#15803d" stroke-width="1.2" marker-end="url(#arr3)"/>
+      <line x1="495" y1="174" x2="495" y2="145" stroke="#15803d" stroke-width="1.2" marker-end="url(#arr3)"/>
+      <line x1="600" y1="164" x2="600" y2="126" stroke="#15803d" stroke-width="1.2" marker-end="url(#arr3)"/>
+      <!-- edge to origin (small) -->
+      <path d="M440,100 L462,65" stroke="#c2410c" stroke-width="1" stroke-dasharray="3,2" fill="none"/>
+      <text x="510" y="225" text-anchor="middle" font-size="9" fill="#15803d" font-family="Inter,sans-serif">Each user hits nearby edge → Fast! ⚡</text>
+    </svg>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 4</div>
+    <div class="qq-text">A website's server is in the USA. A user from India opens the website. With CDN, where does the user get the content from?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Always from the USA server (origin)</div>
+      <div class="qq-opt">B. From an edge server in India (or nearby) — from CDN cache</div>
+      <div class="qq-opt">C. From the user's own computer cache</div>
+      <div class="qq-opt">D. CDN doesn't work across countries</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — CDN caches content at edge locations near users. India user → India/Singapore edge server = much faster!</div>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 5: CLOUDFRONT ══════════════════ -->
+<div class="section" id="part5">
+  <div class="section-num">Part 5 of 6</div>
+  <div class="section-title">Amazon CloudFront</div>
+
+  <p>Amazon <strong>CloudFront</strong> is AWS's CDN service. It has <strong>400+ edge locations</strong> across the world (including Mumbai, Chennai, Delhi in India). When you use CloudFront, your content is cached at these edge locations and delivered to users from the nearest one.</p>
+
+  <div class="callout tip">
+    <div class="callout-title">Key Term: Edge Location</div>
+    <p>Edge locations are AWS's <strong>mini-datacenters</strong> spread across cities worldwide. They don't run EC2 or RDS — they only store cached copies of your content for fast delivery. There are many more edge locations than AWS Regions.</p>
+  </div>
+
+  <div class="sub-title">How CloudFront Works</div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">You set up CloudFront with an Origin</div>
+        <div class="step-desc">Origin = where your actual files live. Can be an S3 bucket, EC2 instance, or Application Load Balancer.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">User requests a file (e.g., image.jpg)</div>
+        <div class="step-desc">The request goes to the nearest CloudFront edge location.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Cache HIT — File already at edge</div>
+        <div class="step-desc">CloudFront serves it directly from the edge. Super fast ⚡. No trip to origin needed.</div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Cache MISS — File not at edge yet</div>
+        <div class="step-desc">CloudFront fetches from origin, stores a copy at the edge, then serves the user. Next user gets it instantly from cache.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-title">What CloudFront Can Deliver</div>
+  <table class="concept-table">
+    <thead>
+      <tr><th>Content Type</th><th>Example</th><th>Real World Use</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Static Files</td><td>Images, CSS, JS, HTML</td><td>E-commerce product photos load faster</td></tr>
+      <tr><td>Videos</td><td>MP4, HLS streams</td><td>Netflix/YouTube style video delivery</td></tr>
+      <tr><td>Software Downloads</td><td>.exe, .apk files</td><td>App stores, game updates</td></tr>
+      <tr><td>APIs</td><td>REST API responses</td><td>Mobile app API calls faster globally</td></tr>
+      <tr><td>Entire Websites</td><td>S3 static website</td><td>Your portfolio site loads fast worldwide</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">CloudFront + S3 — Most Common Pattern</div>
+  <div class="callout analogy">
+    <div class="callout-title">Real Life Example — OTT Platform 🎬</div>
+    <p>Think of <strong>JioCinema or Hotstar</strong>. The original video files are stored on servers in one place (like S3 in Mumbai). But millions of users across India and the world want to watch simultaneously.<br><br>
+    Without CDN: Everyone hammers the Mumbai server → Buffering, crashes.<br>
+    With CloudFront: Video is cached at 15+ Indian edge locations. User in Pune gets it from Pune edge, user in Jaipur from Delhi edge. <strong>Smooth streaming for everyone</strong>.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">CloudFront Distribution — S3 Origin</div>
+    <svg viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:0 auto">
+      <defs>
+        <marker id="a5" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/>
+        </marker>
+        <marker id="a6" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8"/>
+        </marker>
+      </defs>
+      <!-- S3 Origin -->
+      <rect x="10" y="65" width="110" height="50" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+      <text x="65" y="86" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d" font-family="Space Grotesk,sans-serif">S3 Bucket</text>
+      <text x="65" y="100" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">(Origin — Mumbai)</text>
+      <text x="65" y="112" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">stores original files</text>
+
+      <!-- CloudFront -->
+      <rect x="175" y="55" width="130" height="70" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="240" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c" font-family="Space Grotesk,sans-serif">CloudFront</text>
+      <text x="240" y="96" text-anchor="middle" font-size="9" fill="#78716c" font-family="Inter,sans-serif">Distribution</text>
+      <text x="240" y="110" text-anchor="middle" font-size="9" fill="#c2410c" font-family="Inter,sans-serif">400+ Edge Locations</text>
+
+      <!-- Edge locations -->
+      <rect x="380" y="20" width="90" height="36" rx="6" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="425" y="40" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">🇮🇳 Mumbai Edge</text>
+      <text x="425" y="52" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">cached copy</text>
+
+      <rect x="380" y="72" width="90" height="36" rx="6" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="425" y="92" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">🇸🇬 Singapore</text>
+      <text x="425" y="104" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">cached copy</text>
+
+      <rect x="380" y="124" width="90" height="36" rx="6" fill="#fff7ed" stroke="#c2410c" stroke-width="1.2"/>
+      <text x="425" y="144" text-anchor="middle" font-size="9" font-weight="600" fill="#c2410c" font-family="Inter,sans-serif">🇺🇸 Virginia Edge</text>
+      <text x="425" y="156" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">cached copy</text>
+
+      <!-- Users -->
+      <circle cx="618" cy="38" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="618" y="35" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">India</text>
+      <text x="618" y="47" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+
+      <circle cx="618" cy="90" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="618" y="87" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">SE Asia</text>
+      <text x="618" y="99" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+
+      <circle cx="618" cy="142" r="20" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+      <text x="618" y="139" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="Inter,sans-serif">US</text>
+      <text x="618" y="151" text-anchor="middle" font-size="8" fill="#78716c" font-family="Inter,sans-serif">user</text>
+
+      <!-- S3 → CF -->
+      <line x1="122" y1="90" x2="173" y2="90" stroke="#15803d" stroke-width="1.5" marker-end="url(#a5)"/>
+      <!-- CF → edges -->
+      <line x1="307" y1="78" x2="378" y2="43" stroke="#c2410c" stroke-width="1.2" marker-end="url(#a5)"/>
+      <line x1="307" y1="90" x2="378" y2="90" stroke="#c2410c" stroke-width="1.2" marker-end="url(#a5)"/>
+      <line x1="307" y1="102" x2="378" y2="137" stroke="#c2410c" stroke-width="1.2" marker-end="url(#a5)"/>
+      <!-- edges → users -->
+      <line x1="471" y1="38" x2="596" y2="38" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#a6)"/>
+      <line x1="471" y1="90" x2="596" y2="90" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#a6)"/>
+      <line x1="471" y1="142" x2="596" y2="142" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#a6)"/>
+
+      <text x="140" y="84" text-anchor="middle" font-size="8" fill="#15803d" font-family="Inter,sans-serif">origin pull</text>
+    </svg>
+  </div>
+
+  <div class="sub-title">CloudFront vs S3 Direct — Key Difference</div>
+  <table class="concept-table">
+    <thead>
+      <tr><th></th><th>S3 Direct</th><th>S3 + CloudFront</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Speed for global users</td><td>Slow (all go to one region)</td><td>Fast (nearest edge location)</td></tr>
+      <tr><td>Cost</td><td>Higher data transfer cost</td><td>Lower (edge locations cheaper)</td></tr>
+      <tr><td>Security</td><td>Bucket must be public</td><td>Bucket can be private; CloudFront secures it</td></tr>
+      <tr><td>DDoS Protection</td><td>No built-in protection</td><td>AWS Shield included</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 5</div>
+    <div class="qq-text">A user in London requests an image from your website. The image is NOT cached at the London edge location yet. What does CloudFront do?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Returns an error — image not available</div>
+      <div class="qq-opt">B. Fetches the image from the origin server, caches it at the London edge, and serves it to the user</div>
+      <div class="qq-opt">C. Asks the user to try again later</div>
+      <div class="qq-opt">D. Redirects the user to the origin server directly</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — This is a "Cache Miss". CloudFront fetches from origin, stores a copy at the edge (Cache), then serves the user. Next request for the same image = instant from cache!</div>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 6: SUMMARY ══════════════════ -->
+<div class="section" id="part6">
+  <div class="section-num">Part 6 of 6</div>
+  <div class="section-title">Quick Summary — Route 53 &amp; CloudFront</div>
+
+  <table class="concept-table">
+    <thead>
+      <tr><th>Feature</th><th>Route 53</th><th>CloudFront</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>What it is</td><td>DNS Service</td><td>CDN Service</td></tr>
+      <tr><td>Main job</td><td>Name → IP address translation</td><td>Deliver content fast from edge locations</td></tr>
+      <tr><td>Works with</td><td>Domains, EC2, S3, ALB, any server</td><td>S3, EC2, ALB, any HTTP origin</td></tr>
+      <tr><td>Key concept</td><td>Routing Policies (Weighted, Failover…)</td><td>Edge Locations + Caching</td></tr>
+      <tr><td>Analogy</td><td>Mall information desk</td><td>Local warehouse (Parle-G example)</td></tr>
+      <tr><td>Cost model</td><td>Pay per DNS query + per hosted zone</td><td>Pay per data transferred from edges</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout key">
+    <div class="callout-title">Remember for Exam 🎯</div>
+    <p>
+      <strong>Route 53</strong> = DNS + Smart Routing (Weighted, Failover, Geolocation, Latency)<br><br>
+      <strong>CloudFront</strong> = CDN + 400+ Edge Locations + Cache Hit/Miss<br><br>
+      <strong>Route 53 + CloudFront together</strong> = Domain points to CloudFront distribution = fast &amp; globally available website
+    </p>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">You are building a website. You buy the domain "mystore.com" in Route 53 and host your files in S3. You want users worldwide to load your website fast. What do you add?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Add an EC2 instance in every country</div>
+      <div class="qq-opt">B. Set up a CloudFront distribution with S3 as origin, and point Route 53 to CloudFront</div>
+      <div class="qq-opt">C. Use Failover Routing in Route 53 only</div>
+      <div class="qq-opt">D. Enable versioning on the S3 bucket</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — This is the standard pattern: Route 53 (DNS) → CloudFront (CDN) → S3 (Origin). Users worldwide get content from the nearest edge location. Fast, cheap, scalable!</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

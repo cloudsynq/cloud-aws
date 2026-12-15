@@ -1,0 +1,446 @@
+<title>AWS Practice Question Bank</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+
+.qb-q{padding:12px 0;border-bottom:1px solid #e7e5e4;break-inside:avoid}
+.qb-text{font-weight:600;line-height:1.55}
+.qb-n{color:var(--accent,#0078d4);font-weight:700;margin-right:4px}
+.qb-opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:8px;padding-left:22px}
+.qb-opt{line-height:1.5}
+.qb-tag{display:inline-block;font-size:11px;font-weight:600;color:#57534e;background:#f5f5f4;border-radius:10px;padding:1px 8px;margin-left:6px}
+.qb-key td:nth-child(1),.qb-key td:nth-child(2){white-space:nowrap;text-align:center}
+.qb-ans{padding:8px 0;border-bottom:1px solid #e7e5e4;line-height:1.55;break-inside:avoid}
+@media (max-width:640px){.qb-opts{grid-template-columns:1fr;padding-left:8px}}
+@media print{#key{break-before:page}.qb-tag{background:none;padding:0}}
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+
+<div class="doc">
+<div class="doc-header">
+  <div class="doc-eyebrow">'+CFG[3]+'</div>
+  <div class="doc-title">'+CFG[4]+'</div>
+  <div class="doc-sub">70 multiple-choice questions · 30 short-answer questions · Answer key at the end</div>
+</div>
+<div class="callout key">
+  <div class="callout-title">How to Use This Bank</div>
+  <p>Write your answer to every question first, then check the <a href="#key">answer key</a>. Read the reason for each answer, even when you got it right: the reason is what you need to understand, not the letter.</p>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#p1">1. Cloud Basics and IAM</a>
+  <a class="toc-link" href="#p2">2. EC2 and EBS</a>
+  <a class="toc-link" href="#p3">3. Amazon S3</a>
+  <a class="toc-link" href="#p4">4. Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</a>
+  <a class="toc-link" href="#p5">5. Databases, Serverless and Messaging</a>
+  <a class="toc-link" href="#p6">6. Monitoring, Containers and Security</a>
+  <a class="toc-link" href="#p7">7. Short Answers</a>
+  <a class="toc-link" href="#key">Answer Key</a>
+</div>
+<div class="section" id="p1">
+  <div class="section-num">Part 1 · Multiple Choice</div>
+  <div class="section-title">Cloud Basics and IAM</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">1.</span> Your web server runs on an EC2 instance. Who must install the security updates for its operating system?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Nobody, cloud servers never need updates</div><div class="qb-opt"><b>B.</b> The internet service provider of the user</div><div class="qb-opt"><b>C.</b> AWS, automatically every night</div><div class="qb-opt"><b>D.</b> You, the customer</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">2.</span> Who is responsible for the guards, cameras and locks at an AWS data centre?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> AWS</div><div class="qb-opt"><b>B.</b> The customer&#x27;s IT team and AWS together</div><div class="qb-opt"><b>C.</b> The local police of that city</div><div class="qb-opt"><b>D.</b> The customer</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">3.</span> An app must keep running even if one data centre in the Mumbai Region fails. What is the right design?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Run it in one Availability Zone with more storage</div><div class="qb-opt"><b>B.</b> Take a screenshot of the server every day</div><div class="qb-opt"><b>C.</b> Run it on one bigger instance</div><div class="qb-opt"><b>D.</b> Run it in two or more Availability Zones</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">4.</span> You create an IAM user while the console shows the Mumbai Region. In which Regions can this user sign in?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Only in the Region chosen at sign-in</div><div class="qb-opt"><b>B.</b> Only in Mumbai and Singapore</div><div class="qb-opt"><b>C.</b> In every Region</div><div class="qb-opt"><b>D.</b> Only in Mumbai</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">5.</span> One policy allows a user to do everything in S3. Another policy explicitly denies s3:DeleteObject. Can the user delete an object?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Yes, the allow policy was attached first</div><div class="qb-opt"><b>B.</b> No, the explicit deny wins</div><div class="qb-opt"><b>C.</b> Yes, because s3:* includes delete</div><div class="qb-opt"><b>D.</b> Only if the user has MFA enabled</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">6.</span> A new IAM user is created with no policies and no groups. What can this user do?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Read all resources, but not change them</div><div class="qb-opt"><b>B.</b> Everything, like the root user</div><div class="qb-opt"><b>C.</b> Only launch EC2 instances</div><div class="qb-opt"><b>D.</b> Nothing, until permissions are added</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">7.</span> A developer wants to use the AWS CLI from a laptop. What credentials does the CLI need?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> The 12-digit account ID and the account name</div><div class="qb-opt"><b>B.</b> An access key ID and a secret access key</div><div class="qb-opt"><b>C.</b> The root user&#x27;s email and password</div><div class="qb-opt"><b>D.</b> The EC2 key pair (.pem file)</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">8.</span> A developer pushed AWS access keys to a public GitHub repository by mistake. What should be done first?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Wait and check the bill at the end of the month</div><div class="qb-opt"><b>B.</b> Deactivate and delete those keys at once</div><div class="qb-opt"><b>C.</b> Change the user&#x27;s console password only</div><div class="qb-opt"><b>D.</b> Make the repository private and keep the keys</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">9.</span> Can an IAM group contain another IAM group?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Yes, up to two levels</div><div class="qb-opt"><b>B.</b> Only if both groups have the same policy</div><div class="qb-opt"><b>C.</b> Yes, without any limit</div><div class="qb-opt"><b>D.</b> No, a group contains only users</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">10.</span> Which of these tasks can only the root user do?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Close the AWS account</div><div class="qb-opt"><b>B.</b> Create an IAM user</div><div class="qb-opt"><b>C.</b> Launch an EC2 instance</div><div class="qb-opt"><b>D.</b> Create an S3 bucket</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">11.</span> The company wants every IAM user&#x27;s password to be at least 12 characters long. Where is this set?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> In each user&#x27;s EC2 security group</div><div class="qb-opt"><b>B.</b> In the account&#x27;s IAM password policy</div><div class="qb-opt"><b>C.</b> In the CloudWatch dashboard settings</div><div class="qb-opt"><b>D.</b> In an S3 bucket policy</div></div></div>
+</div>
+<div class="section" id="p2">
+  <div class="section-num">Part 2 · Multiple Choice</div>
+  <div class="section-title">EC2 and EBS</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">12.</span> In the instance type m5.large, what does the number 5 mean?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> The generation of the family</div><div class="qb-opt"><b>B.</b> The number of vCPUs</div><div class="qb-opt"><b>C.</b> The number of EBS volumes allowed</div><div class="qb-opt"><b>D.</b> The amount of memory in GiB</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">13.</span> A video conversion job can be stopped and restarted at any time, and the lowest price is wanted. Which option fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> On-Demand Instances</div><div class="qb-opt"><b>B.</b> A 3-year Reserved Instance</div><div class="qb-opt"><b>C.</b> Spot Instances</div><div class="qb-opt"><b>D.</b> Dedicated Hosts</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">14.</span> Files were saved on an instance store volume. The instance is stopped and started again. What happens to the files?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> They are lost</div><div class="qb-opt"><b>B.</b> They move to an S3 bucket</div><div class="qb-opt"><b>C.</b> They are copied to the root EBS volume</div><div class="qb-opt"><b>D.</b> They are kept as they were</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">15.</span> An EBS volume is in ap-south-1a. The instance is in ap-south-1b. Can you attach the volume directly?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Yes, but only while the instance is stopped</div><div class="qb-opt"><b>B.</b> Yes, if the volume is gp3</div><div class="qb-opt"><b>C.</b> Yes, any AZ in the same Region works</div><div class="qb-opt"><b>D.</b> No, both must be in the same AZ</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">16.</span> A busy database needs very high and steady disk performance (IOPS). Which EBS type is the usual choice?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> io2 (Provisioned IOPS SSD)</div><div class="qb-opt"><b>B.</b> sc1 (Cold HDD)</div><div class="qb-opt"><b>C.</b> Instance store on a t2.micro</div><div class="qb-opt"><b>D.</b> st1 (Throughput Optimized HDD)</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">17.</span> Which EBS volume type cannot be used as the root (boot) volume?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> gp3</div><div class="qb-opt"><b>B.</b> gp2</div><div class="qb-opt"><b>C.</b> sc1</div><div class="qb-opt"><b>D.</b> io2</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">18.</span> You take a snapshot of a volume every day. What does the second day&#x27;s snapshot store?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Only the file names, not the data</div><div class="qb-opt"><b>B.</b> Nothing until the first one is deleted</div><div class="qb-opt"><b>C.</b> A full copy of the whole volume again</div><div class="qb-opt"><b>D.</b> Only the blocks that changed</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">19.</span> You increased an EBS volume from 8 GiB to 20 GiB, but Linux still shows 8 GiB. What is missing?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A new key pair must be created</div><div class="qb-opt"><b>B.</b> The file system must be extended</div><div class="qb-opt"><b>C.</b> The instance must be terminated</div><div class="qb-opt"><b>D.</b> The volume must be moved to another Region</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">20.</span> A script running on an instance needs the instance&#x27;s own ID. Where can it get this?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> From the root user&#x27;s email</div><div class="qb-opt"><b>B.</b> From the AWS billing page of the root user</div><div class="qb-opt"><b>C.</b> From the S3 console</div><div class="qb-opt"><b>D.</b> From instance metadata at 169.254.169.254</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">21.</span> An instance is in the stopped state. Which cost continues?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Its EBS storage</div><div class="qb-opt"><b>B.</b> Nothing at all</div><div class="qb-opt"><b>C.</b> Data sent to the internet</div><div class="qb-opt"><b>D.</b> The hourly compute charge</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">22.</span> Admins want to open a shell on a Linux instance without opening port 22 in any security group. What can they use?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An S3 bucket policy</div><div class="qb-opt"><b>B.</b> A Route 53 hosted zone for the instance</div><div class="qb-opt"><b>C.</b> Systems Manager Session Manager</div><div class="qb-opt"><b>D.</b> An Elastic IP address</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">23.</span> You made a custom AMI in Mumbai and want to launch the same server in Singapore. What must you do?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Create a new IAM group in the Singapore Region</div><div class="qb-opt"><b>B.</b> Nothing, AMIs work in every Region</div><div class="qb-opt"><b>C.</b> Make the AMI public on the internet</div><div class="qb-opt"><b>D.</b> Copy the AMI to the Singapore Region</div></div></div>
+</div>
+<div class="section" id="p3">
+  <div class="section-num">Part 3 · Multiple Choice</div>
+  <div class="section-title">Amazon S3</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">24.</span> Which of these is a valid S3 bucket name?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Class_Notes_2026</div><div class="qb-opt"><b>B.</b> class-notes-2026</div><div class="qb-opt"><b>C.</b> class..notes</div><div class="qb-opt"><b>D.</b> CN</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">25.</span> You must upload a 3 GB video over an unstable connection. What is recommended?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Multipart upload</div><div class="qb-opt"><b>B.</b> Upload it to an EBS volume first</div><div class="qb-opt"><b>C.</b> Email the file to AWS support</div><div class="qb-opt"><b>D.</b> Split it into 3 buckets</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">26.</span> A bucket policy allows public read, but visitors still get &#x27;Access Denied&#x27;. What is the most likely reason?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Block Public Access is still turned on</div><div class="qb-opt"><b>B.</b> The objects are too small</div><div class="qb-opt"><b>C.</b> The bucket is in the wrong Availability Zone</div><div class="qb-opt"><b>D.</b> S3 does not support public files at all</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">27.</span> Old reports are opened only a few times a year, but they must open immediately when needed. Which storage class fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> S3 Standard-IA</div><div class="qb-opt"><b>B.</b> S3 Glacier Deep Archive</div><div class="qb-opt"><b>C.</b> S3 Standard</div><div class="qb-opt"><b>D.</b> An instance store volume</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">28.</span> Nobody knows how often some data will be used. Which storage class moves it between tiers automatically?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> S3 Glacier Flexible Retrieval</div><div class="qb-opt"><b>B.</b> EBS gp3</div><div class="qb-opt"><b>C.</b> S3 One Zone-IA</div><div class="qb-opt"><b>D.</b> S3 Intelligent-Tiering</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">29.</span> You upload a new version of a file and read it back immediately. What do you get?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An error until the next day</div><div class="qb-opt"><b>B.</b> The new version</div><div class="qb-opt"><b>C.</b> The old version for a few hours</div><div class="qb-opt"><b>D.</b> A random old or new version</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">30.</span> You want every new object in a Mumbai bucket to be copied to a bucket in Singapore. What must be on in both buckets?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Static website hosting</div><div class="qb-opt"><b>B.</b> Versioning</div><div class="qb-opt"><b>C.</b> Transfer Acceleration</div><div class="qb-opt"><b>D.</b> Requester Pays</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">31.</span> You upload an object without choosing any encryption. What happens today?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> S3 encrypts it with SSE-S3 by default</div><div class="qb-opt"><b>B.</b> It is encrypted only if it is larger than 1 GB</div><div class="qb-opt"><b>C.</b> The upload fails with an error</div><div class="qb-opt"><b>D.</b> It is stored without encryption</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">32.</span> Users in many countries upload large files to one bucket in Mumbai, and uploads are slow. What can help?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A smaller bucket name</div><div class="qb-opt"><b>B.</b> Turning off versioning on the bucket</div><div class="qb-opt"><b>C.</b> S3 Transfer Acceleration</div><div class="qb-opt"><b>D.</b> S3 Glacier Deep Archive</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">33.</span> In s3://photos-bucket/2026/trip.jpg, what is the object key?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> 2026/trip.jpg</div><div class="qb-opt"><b>B.</b> s3://photos-bucket</div><div class="qb-opt"><b>C.</b> photos-bucket</div><div class="qb-opt"><b>D.</b> jpg</div></div></div>
+</div>
+<div class="section" id="p4">
+  <div class="section-num">Part 4 · Multiple Choice</div>
+  <div class="section-title">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">34.</span> A subnet uses 10.0.1.0/24. How many IP addresses can be given to instances?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> 256</div><div class="qb-opt"><b>B.</b> 251</div><div class="qb-opt"><b>C.</b> 254</div><div class="qb-opt"><b>D.</b> 250</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">35.</span> How many Availability Zones can one subnet cover?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Two</div><div class="qb-opt"><b>B.</b> All AZs in the Region</div><div class="qb-opt"><b>C.</b> As many as the VPC has</div><div class="qb-opt"><b>D.</b> Exactly one</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">36.</span> A network ACL has rule 100 that denies port 22 and rule 200 that allows port 22. What happens to SSH traffic?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> It is denied</div><div class="qb-opt"><b>B.</b> The NACL shows an error</div><div class="qb-opt"><b>C.</b> It is allowed</div><div class="qb-opt"><b>D.</b> It is allowed only for the root user</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">37.</span> VPC A is peered with VPC B, and VPC B is peered with VPC C. Can A reach C?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> No, peering is not transitive</div><div class="qb-opt"><b>B.</b> Yes, but only for HTTP traffic</div><div class="qb-opt"><b>C.</b> Yes, through B automatically</div><div class="qb-opt"><b>D.</b> Only if all three use the same CIDR</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">38.</span> Instances in a private subnet must read from S3 without going through the internet. What should you add?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An Elastic IP on each instance</div><div class="qb-opt"><b>B.</b> A gateway VPC endpoint for S3</div><div class="qb-opt"><b>C.</b> A second Internet Gateway</div><div class="qb-opt"><b>D.</b> A public subnet for S3</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">39.</span> What is the CIDR block of the default VPC in every Region?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> 0.0.0.0/0</div><div class="qb-opt"><b>B.</b> 172.31.0.0/16</div><div class="qb-opt"><b>C.</b> 192.168.0.0/24</div><div class="qb-opt"><b>D.</b> 10.0.0.0/8</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">40.</span> How many Internet Gateways can be attached to one VPC at a time?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Unlimited</div><div class="qb-opt"><b>B.</b> Two</div><div class="qb-opt"><b>C.</b> One per subnet</div><div class="qb-opt"><b>D.</b> One</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">41.</span> api.example.com and shop.example.com must go to different target groups behind one load balancer. Which feature fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A Gateway Load Balancer</div><div class="qb-opt"><b>B.</b> Sticky sessions that keep each user on a single target</div><div class="qb-opt"><b>C.</b> Two Internet Gateways</div><div class="qb-opt"><b>D.</b> Host-based rules on an Application Load Balancer</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">42.</span> An Auto Scaling group has minimum 2, maximum 6 and desired 2 instances. Someone terminates one instance by mistake. What happens?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> The whole group is deleted</div><div class="qb-opt"><b>B.</b> The group stays at one instance until you act</div><div class="qb-opt"><b>C.</b> The maximum changes to 1</div><div class="qb-opt"><b>D.</b> The group launches a new instance</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">43.</span> You want an Auto Scaling group to keep the average CPU near 50%. Which scaling policy is simplest?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A lifecycle hook</div><div class="qb-opt"><b>B.</b> Manual scaling</div><div class="qb-opt"><b>C.</b> Scheduled scaling only</div><div class="qb-opt"><b>D.</b> Target tracking</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">44.</span> You want example.com (with no www) to point to an Application Load Balancer. Which Route 53 record should you use?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A TXT record for the domain</div><div class="qb-opt"><b>B.</b> A CNAME record</div><div class="qb-opt"><b>C.</b> An alias record</div><div class="qb-opt"><b>D.</b> An MX record</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">45.</span> The same app runs in Mumbai and in Frankfurt. Each user should reach the Region with the lowest delay. Which routing policy fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Simple routing</div><div class="qb-opt"><b>B.</b> Latency-based routing</div><div class="qb-opt"><b>C.</b> Failover routing</div><div class="qb-opt"><b>D.</b> Weighted routing with 50/50</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">46.</span> You replaced logo.png in the origin, but CloudFront still serves the old logo. What should you do?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Create an invalidation for /logo.png</div><div class="qb-opt"><b>B.</b> Restart all EC2 instances</div><div class="qb-opt"><b>C.</b> Change the bucket&#x27;s storage class</div><div class="qb-opt"><b>D.</b> Delete and recreate the CloudFront distribution</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">47.</span> An S3 bucket should be readable only through a CloudFront distribution, not directly. What should you set up?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An Internet Gateway</div><div class="qb-opt"><b>B.</b> S3 Transfer Acceleration</div><div class="qb-opt"><b>C.</b> Origin Access Control (OAC)</div><div class="qb-opt"><b>D.</b> A bucket policy that allows public read</div></div></div>
+</div>
+<div class="section" id="p5">
+  <div class="section-num">Part 5 · Multiple Choice</div>
+  <div class="section-title">Databases, Serverless and Messaging</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">48.</span> Which of these can you NOT do with Amazon RDS?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Choose the database engine</div><div class="qb-opt"><b>B.</b> Choose the instance size</div><div class="qb-opt"><b>C.</b> Log in to the database server&#x27;s OS</div><div class="qb-opt"><b>D.</b> Set how many days backups are kept</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">49.</span> An EC2 web server must connect to a MySQL RDS database. What should the database&#x27;s security group allow?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> All ports from 0.0.0.0/0, so that nothing is blocked</div><div class="qb-opt"><b>B.</b> Port 80 from the internet</div><div class="qb-opt"><b>C.</b> Port 3306 from the web server&#x27;s security group</div><div class="qb-opt"><b>D.</b> Port 22 from anywhere</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">50.</span> Which of these is NOT a database engine offered by Amazon RDS?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> MySQL</div><div class="qb-opt"><b>B.</b> Microsoft SQL Server</div><div class="qb-opt"><b>C.</b> MongoDB</div><div class="qb-opt"><b>D.</b> PostgreSQL</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">51.</span> What is the largest size of one item in a DynamoDB table?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> 5 TB</div><div class="qb-opt"><b>B.</b> 400 KB</div><div class="qb-opt"><b>C.</b> No limit</div><div class="qb-opt"><b>D.</b> 4 KB</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">52.</span> A table has only a partition key, StudentID. Can two items have the same StudentID?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Yes, if they are in different Regions</div><div class="qb-opt"><b>B.</b> Yes, any number of them</div><div class="qb-opt"><b>C.</b> Yes, but only two</div><div class="qb-opt"><b>D.</b> No, the key must be unique</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">53.</span> A new app&#x27;s traffic is very unpredictable, and nobody wants to plan capacity. Which DynamoDB mode fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Reserved capacity for 3 years</div><div class="qb-opt"><b>B.</b> On-demand capacity</div><div class="qb-opt"><b>C.</b> Provisioned capacity with fixed units</div><div class="qb-opt"><b>D.</b> A larger EC2 instance</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">54.</span> The same product details are read thousands of times a minute and slow down the database. What can help?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> A second Internet Gateway</div><div class="qb-opt"><b>B.</b> An EBS snapshot of the database every hour</div><div class="qb-opt"><b>C.</b> A cache with Amazon ElastiCache</div><div class="qb-opt"><b>D.</b> A bigger S3 bucket</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">55.</span> A report job takes about 40 minutes to run. Is a single Lambda function a good fit?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Yes, if the function is given 1 GB of memory</div><div class="qb-opt"><b>B.</b> Yes, but only once a day</div><div class="qb-opt"><b>C.</b> Yes, Lambda has no time limit</div><div class="qb-opt"><b>D.</b> No, Lambda can run for 15 minutes at most</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">56.</span> How is AWS Lambda charged?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> By the number of servers that you choose for it</div><div class="qb-opt"><b>B.</b> A fixed price per month</div><div class="qb-opt"><b>C.</b> By the number of requests and the run time</div><div class="qb-opt"><b>D.</b> By the size of the code only</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">57.</span> A Lambda function must be called by a mobile app over HTTPS. What is the usual front door?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> AWS Shield Advanced</div><div class="qb-opt"><b>B.</b> Amazon API Gateway</div><div class="qb-opt"><b>C.</b> An Internet Gateway</div><div class="qb-opt"><b>D.</b> Amazon EBS</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">58.</span> A worker reads an SQS message and crashes before deleting it. What happens to the message?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> It becomes visible again after the visibility timeout</div><div class="qb-opt"><b>B.</b> It is sent to every subscriber by email and then removed</div><div class="qb-opt"><b>C.</b> It is lost for ever</div><div class="qb-opt"><b>D.</b> It is deleted when the worker crashes</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">59.</span> Orders must be processed in the exact order they arrive, with no duplicates. Which queue type fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An S3 bucket with versioning</div><div class="qb-opt"><b>B.</b> A CloudFront distribution</div><div class="qb-opt"><b>C.</b> An SQS FIFO queue</div><div class="qb-opt"><b>D.</b> An SQS standard queue</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">60.</span> A Lambda function must run every day at 6 AM. What can start it on this schedule?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An S3 lifecycle rule</div><div class="qb-opt"><b>B.</b> An EBS snapshot</div><div class="qb-opt"><b>C.</b> An Amazon EventBridge schedule</div><div class="qb-opt"><b>D.</b> A Route 53 health check on the function</div></div></div>
+</div>
+<div class="section" id="p6">
+  <div class="section-num">Part 6 · Multiple Choice</div>
+  <div class="section-title">Monitoring, Containers and Security</div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">61.</span> CloudWatch shows CPU for an EC2 instance but no memory usage. What is needed to see memory?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An Elastic IP address</div><div class="qb-opt"><b>B.</b> A bigger instance type</div><div class="qb-opt"><b>C.</b> The CloudWatch agent inside the instance</div><div class="qb-opt"><b>D.</b> Nothing, memory appears on its own after 24 hours</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">62.</span> With basic monitoring, how often does EC2 send metrics to CloudWatch?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Every 1 hour</div><div class="qb-opt"><b>B.</b> Every 5 minutes</div><div class="qb-opt"><b>C.</b> Every 1 second</div><div class="qb-opt"><b>D.</b> Once a day at midnight</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">63.</span> You need the record of API calls in your account for the last 2 years. What must be set up?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Nothing, event history keeps all events for ever</div><div class="qb-opt"><b>B.</b> An SQS FIFO queue</div><div class="qb-opt"><b>C.</b> A CloudTrail trail that saves logs to S3</div><div class="qb-opt"><b>D.</b> A CloudWatch dashboard</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">64.</span> You want to run containers without managing any EC2 instances. Which option fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An Auto Scaling group of t3.micro</div><div class="qb-opt"><b>B.</b> ECS on EC2 instances</div><div class="qb-opt"><b>C.</b> ECS with AWS Fargate</div><div class="qb-opt"><b>D.</b> A Dedicated Host</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">65.</span> Where should a company keep its private Docker images in AWS?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> Amazon ECR</div><div class="qb-opt"><b>B.</b> Amazon SQS</div><div class="qb-opt"><b>C.</b> Amazon CloudFront</div><div class="qb-opt"><b>D.</b> Amazon Route 53</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">66.</span> A company wants its own key policy and full control over rotating and disabling its encryption key. Which KMS key type fits?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> An EC2 key pair (.pem file)</div><div class="qb-opt"><b>B.</b> A customer managed key</div><div class="qb-opt"><b>C.</b> An AWS owned key</div><div class="qb-opt"><b>D.</b> An AWS managed key</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">67.</span> You schedule a KMS key for deletion. What is the shortest waiting period allowed?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> 1 hour</div><div class="qb-opt"><b>B.</b> 1 day</div><div class="qb-opt"><b>C.</b> Immediately</div><div class="qb-opt"><b>D.</b> 7 days</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">68.</span> Attackers send SQL injection requests to a website behind an Application Load Balancer. Which service can block them?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> AWS WAF</div><div class="qb-opt"><b>B.</b> AWS Shield Standard</div><div class="qb-opt"><b>C.</b> Amazon GuardDuty</div><div class="qb-opt"><b>D.</b> Amazon ECR</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">69.</span> Which DDoS protection do all AWS customers get automatically at no extra cost?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> AWS Shield Standard</div><div class="qb-opt"><b>B.</b> AWS WAF</div><div class="qb-opt"><b>C.</b> AWS Shield Advanced</div><div class="qb-opt"><b>D.</b> Amazon Inspector</div></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">70.</span> An EC2 instance suddenly starts talking to a server known for crypto-mining. Which service is built to detect this?</div><div class="qb-opts"><div class="qb-opt"><b>A.</b> AWS Lambda functions</div><div class="qb-opt"><b>B.</b> Amazon GuardDuty</div><div class="qb-opt"><b>C.</b> Amazon S3</div><div class="qb-opt"><b>D.</b> AWS KMS</div></div></div>
+</div>
+<div class="section" id="p7">
+  <div class="section-num">Part 7 · Short Answer</div>
+  <div class="section-title">Short Answers</div>
+  <p>Answer each question in two or three lines.</p>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">71.</span> What is the shared responsibility model? Write one duty of AWS and one duty of the customer. <span class="qb-tag">Cloud Basics and IAM</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">72.</span> What is an explicit deny in IAM, and why does it always win? <span class="qb-tag">Cloud Basics and IAM</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">73.</span> Why should access keys never be written inside program code? <span class="qb-tag">Cloud Basics and IAM</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">74.</span> What do CapEx and OpEx mean, and how does the cloud change IT spending? <span class="qb-tag">Cloud Basics and IAM</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">75.</span> Why is IAM called a global service? <span class="qb-tag">Cloud Basics and IAM</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">76.</span> Write two differences between an instance store volume and an EBS volume. <span class="qb-tag">EC2 and EBS</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">77.</span> Why must an EBS volume be in the same AZ as its instance, and how can you use it in another AZ? <span class="qb-tag">EC2 and EBS</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">78.</span> What does it mean that EBS snapshots are incremental? <span class="qb-tag">EC2 and EBS</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">79.</span> What is instance metadata? Give one use. <span class="qb-tag">EC2 and EBS</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">80.</span> What is a Spot Instance, and for which kind of work is it not suitable? <span class="qb-tag">EC2 and EBS</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">81.</span> Why must an S3 bucket name be unique across all AWS accounts? <span class="qb-tag">Amazon S3</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">82.</span> What is multipart upload, and when should it be used? <span class="qb-tag">Amazon S3</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">83.</span> What does S3 Block Public Access do? <span class="qb-tag">Amazon S3</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">84.</span> How is S3 Standard-IA different from S3 Standard? <span class="qb-tag">Amazon S3</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">85.</span> What is S3 Cross-Region Replication? Give one use. <span class="qb-tag">Amazon S3</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">86.</span> Why does AWS reserve 5 IP addresses in every subnet? Name any two. <span class="qb-tag">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">87.</span> What does &#x27;VPC peering is not transitive&#x27; mean? Give an example. <span class="qb-tag">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">88.</span> What is a gateway VPC endpoint for S3, and what is its benefit? <span class="qb-tag">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">89.</span> What is a Route 53 alias record, and why is it used for the root domain? <span class="qb-tag">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">90.</span> What is a CloudFront invalidation? <span class="qb-tag">Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">91.</span> Why can&#x27;t you log in to the operating system of an RDS database server? What does AWS manage for you? <span class="qb-tag">Databases, Serverless and Messaging</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">92.</span> What is a partition key in DynamoDB? <span class="qb-tag">Databases, Serverless and Messaging</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">93.</span> Why is a cache such as ElastiCache placed in front of a database? <span class="qb-tag">Databases, Serverless and Messaging</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">94.</span> What is the visibility timeout in Amazon SQS? <span class="qb-tag">Databases, Serverless and Messaging</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">95.</span> What is a dead-letter queue? <span class="qb-tag">Databases, Serverless and Messaging</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">96.</span> Why does CloudWatch not show EC2 memory usage by default? <span class="qb-tag">Monitoring, Containers and Security</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">97.</span> What is AWS Fargate? <span class="qb-tag">Monitoring, Containers and Security</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">98.</span> What is the difference between an AWS managed key and a customer managed key in KMS? <span class="qb-tag">Monitoring, Containers and Security</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">99.</span> How is AWS WAF different from AWS Shield? <span class="qb-tag">Monitoring, Containers and Security</span></div></div>
+  <div class="qb-q"><div class="qb-text"><span class="qb-n">100.</span> What does Amazon GuardDuty do? Give one example. <span class="qb-tag">Monitoring, Containers and Security</span></div></div>
+</div>
+<div class="section" id="key">
+  <div class="section-num">Check After Attempting</div>
+  <div class="section-title">Answer Key</div>
+  <div class="sub-title">Part 1: Cloud Basics and IAM (Questions 1–11)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>1</td><td><strong>D</strong></td><td>Under the shared responsibility model, AWS looks after the hardware and data centres, and you look after everything you install on the instance, including the OS.</td></tr>
+    <tr><td>2</td><td><strong>A</strong></td><td>Physical security of the data centres is AWS&#x27;s part of the shared responsibility model.</td></tr>
+    <tr><td>3</td><td><strong>D</strong></td><td>Each Availability Zone has separate power and networking, so a failure in one zone does not stop the others.</td></tr>
+    <tr><td>4</td><td><strong>C</strong></td><td>IAM is a global service. Users, groups, roles and policies are not tied to a Region.</td></tr>
+    <tr><td>5</td><td><strong>B</strong></td><td>An explicit deny always overrides any allow, no matter how many allow policies exist.</td></tr>
+    <tr><td>6</td><td><strong>D</strong></td><td>IAM denies everything by default (implicit deny). Access must be given with policies.</td></tr>
+    <tr><td>7</td><td><strong>B</strong></td><td>Access keys are used for programmatic access from the CLI and SDKs. Console passwords and key pairs are for other things.</td></tr>
+    <tr><td>8</td><td><strong>B</strong></td><td>Public keys are found by bots within minutes. Disable them first, then create new keys and check what was done with the old ones.</td></tr>
+    <tr><td>9</td><td><strong>D</strong></td><td>IAM groups cannot be nested. A user can, however, belong to several groups.</td></tr>
+    <tr><td>10</td><td><strong>A</strong></td><td>A few account-level tasks, such as closing the account, need the root user. Daily work should be done with IAM identities.</td></tr>
+    <tr><td>11</td><td><strong>B</strong></td><td>The password policy applies rules such as minimum length and required characters to all IAM users.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 2: EC2 and EBS (Questions 12–23)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>12</td><td><strong>A</strong></td><td>m is the family (general purpose), 5 is the generation, and large is the size.</td></tr>
+    <tr><td>13</td><td><strong>C</strong></td><td>Spot Instances use spare capacity at a large discount, but AWS can take them back with a two-minute warning.</td></tr>
+    <tr><td>14</td><td><strong>A</strong></td><td>Instance store is temporary storage on the host. Its data is lost when the instance stops or terminates.</td></tr>
+    <tr><td>15</td><td><strong>D</strong></td><td>To move a volume to another AZ, take a snapshot and create a new volume from it in that AZ.</td></tr>
+    <tr><td>16</td><td><strong>A</strong></td><td>Provisioned IOPS SSD volumes give a fixed, high IOPS level for critical databases.</td></tr>
+    <tr><td>17</td><td><strong>C</strong></td><td>The HDD types, sc1 and st1, cannot be boot volumes. SSD types such as gp3 can.</td></tr>
+    <tr><td>18</td><td><strong>D</strong></td><td>EBS snapshots are incremental. After the first one, only changed blocks are saved, which reduces cost.</td></tr>
+    <tr><td>19</td><td><strong>B</strong></td><td>Changing the volume size does not change the partition and file system inside the OS. You extend them with OS commands.</td></tr>
+    <tr><td>20</td><td><strong>D</strong></td><td>The instance metadata service is reachable only from inside the instance and gives details such as its ID and IP.</td></tr>
+    <tr><td>21</td><td><strong>A</strong></td><td>A stopped instance has no compute charge, but its EBS volumes still store data and are charged.</td></tr>
+    <tr><td>22</td><td><strong>C</strong></td><td>Session Manager connects through the SSM agent and an IAM role, so no inbound SSH port is needed.</td></tr>
+    <tr><td>23</td><td><strong>D</strong></td><td>AMIs are regional. Copy the AMI to another Region to launch instances from it there.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 3: Amazon S3 (Questions 24–33)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>24</td><td><strong>B</strong></td><td>Bucket names use 3 to 63 lowercase letters, numbers, dots and hyphens, and must be unique across all AWS accounts.</td></tr>
+    <tr><td>25</td><td><strong>A</strong></td><td>Multipart upload sends the file in parts. A failed part is sent again without restarting the whole upload.</td></tr>
+    <tr><td>26</td><td><strong>A</strong></td><td>Block Public Access is on by default for new buckets, and it overrides policies that try to make data public.</td></tr>
+    <tr><td>27</td><td><strong>A</strong></td><td>Standard-IA is cheaper to store for rarely used data, but still opens in milliseconds. Deep Archive can take hours.</td></tr>
+    <tr><td>28</td><td><strong>D</strong></td><td>Intelligent-Tiering watches access and moves objects to cheaper tiers when they are not used, with no retrieval fee.</td></tr>
+    <tr><td>29</td><td><strong>B</strong></td><td>S3 gives strong read-after-write consistency for all objects.</td></tr>
+    <tr><td>30</td><td><strong>B</strong></td><td>Cross-Region Replication needs versioning on the source and the destination bucket.</td></tr>
+    <tr><td>31</td><td><strong>A</strong></td><td>Since January 2023, S3 encrypts all new objects with S3-managed keys (SSE-S3) by default.</td></tr>
+    <tr><td>32</td><td><strong>C</strong></td><td>Transfer Acceleration sends uploads through the nearest edge location and then over the AWS network to the bucket.</td></tr>
+    <tr><td>33</td><td><strong>A</strong></td><td>The key is the full name of the object inside the bucket, including any &#x27;folder&#x27; prefix.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 4: Networking: VPC, Load Balancing, Auto Scaling, Route 53 and CloudFront (Questions 34–47)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>34</td><td><strong>B</strong></td><td>A /24 has 256 addresses, and AWS reserves 5 in every subnet: 256 - 5 = 251.</td></tr>
+    <tr><td>35</td><td><strong>D</strong></td><td>A subnet always lives in one AZ. For high availability, create subnets in several AZs.</td></tr>
+    <tr><td>36</td><td><strong>A</strong></td><td>NACL rules are checked from the lowest number up, and the first match decides.</td></tr>
+    <tr><td>37</td><td><strong>A</strong></td><td>A needs its own peering connection with C, or a Transit Gateway.</td></tr>
+    <tr><td>38</td><td><strong>B</strong></td><td>A gateway endpoint adds a route to S3 inside the AWS network, with no internet or NAT needed.</td></tr>
+    <tr><td>39</td><td><strong>B</strong></td><td>AWS creates the default VPC with 172.31.0.0/16 and one default subnet in each AZ.</td></tr>
+    <tr><td>40</td><td><strong>D</strong></td><td>A VPC has at most one Internet Gateway. Route tables decide which subnets use it.</td></tr>
+    <tr><td>41</td><td><strong>D</strong></td><td>An Application Load Balancer reads the host name in the request and sends it to the matching target group.</td></tr>
+    <tr><td>42</td><td><strong>D</strong></td><td>The group always keeps at least the desired number of healthy instances, so it replaces the lost one.</td></tr>
+    <tr><td>43</td><td><strong>D</strong></td><td>Target tracking adds or removes instances on its own to keep the chosen metric close to the target value.</td></tr>
+    <tr><td>44</td><td><strong>C</strong></td><td>A CNAME cannot be used at the root of a domain. An alias record can, and it follows the load balancer&#x27;s changing IPs.</td></tr>
+    <tr><td>45</td><td><strong>B</strong></td><td>Latency-based routing sends each user to the Region that gives them the lowest network delay.</td></tr>
+    <tr><td>46</td><td><strong>A</strong></td><td>An invalidation removes the cached copy from the edge locations, so the new file is fetched.</td></tr>
+    <tr><td>47</td><td><strong>C</strong></td><td>OAC lets only that CloudFront distribution read the bucket, so the bucket can stay private.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 5: Databases, Serverless and Messaging (Questions 48–60)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>48</td><td><strong>C</strong></td><td>RDS is managed. AWS runs the OS and patches it, so you connect only to the database, not to the server.</td></tr>
+    <tr><td>49</td><td><strong>C</strong></td><td>MySQL uses port 3306. Allowing only the web server&#x27;s security group keeps the database closed to everyone else.</td></tr>
+    <tr><td>50</td><td><strong>C</strong></td><td>RDS offers MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2 and Aurora. MongoDB-compatible needs are served by other services.</td></tr>
+    <tr><td>51</td><td><strong>B</strong></td><td>Each item can be up to 400 KB. Large files should go to S3, with only their key stored in DynamoDB.</td></tr>
+    <tr><td>52</td><td><strong>D</strong></td><td>With only a partition key, it is the item&#x27;s unique identifier. Writing the same key again replaces the item.</td></tr>
+    <tr><td>53</td><td><strong>B</strong></td><td>On-demand mode scales automatically and charges per request, so no capacity planning is needed.</td></tr>
+    <tr><td>54</td><td><strong>C</strong></td><td>An in-memory cache returns repeated reads in microseconds and reduces the load on the database.</td></tr>
+    <tr><td>55</td><td><strong>D</strong></td><td>Lambda functions time out after 15 minutes. Long jobs suit ECS, Fargate or an EC2 instance.</td></tr>
+    <tr><td>56</td><td><strong>C</strong></td><td>You pay for each request and for the time the code runs, based on the memory you set. Idle time costs nothing.</td></tr>
+    <tr><td>57</td><td><strong>B</strong></td><td>API Gateway gives a public HTTPS endpoint, handles throttling and passes each request to the function.</td></tr>
+    <tr><td>58</td><td><strong>A</strong></td><td>SQS hides a message while it is being processed. If it is not deleted in time, another worker can read it again.</td></tr>
+    <tr><td>59</td><td><strong>C</strong></td><td>FIFO queues keep the order and process each message once. Standard queues may change the order or repeat a message.</td></tr>
+    <tr><td>60</td><td><strong>C</strong></td><td>EventBridge can run targets such as Lambda on a fixed schedule, like a cron job without a server.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 6: Monitoring, Containers and Security (Questions 61–70)</div>
+  <div class="table-wrap"><table class="concept-table qb-key"><thead><tr><th>No.</th><th>Answer</th><th>Why</th></tr></thead><tbody>
+    <tr><td>61</td><td><strong>C</strong></td><td>AWS sees only what the host can measure. Memory is inside the OS, so the agent must send it.</td></tr>
+    <tr><td>62</td><td><strong>B</strong></td><td>Basic monitoring is every 5 minutes and free. Detailed monitoring sends every 1 minute at extra cost.</td></tr>
+    <tr><td>63</td><td><strong>C</strong></td><td>CloudTrail event history keeps only 90 days. A trail stores the events in S3 for as long as you want.</td></tr>
+    <tr><td>64</td><td><strong>C</strong></td><td>With Fargate, AWS runs the servers. You only say how much CPU and memory each task needs.</td></tr>
+    <tr><td>65</td><td><strong>A</strong></td><td>Elastic Container Registry is a private registry for container images, used by ECS, EKS and Lambda.</td></tr>
+    <tr><td>66</td><td><strong>B</strong></td><td>You create and control customer managed keys. AWS managed keys are made and managed by AWS for a service.</td></tr>
+    <tr><td>67</td><td><strong>D</strong></td><td>The waiting period is 7 to 30 days. During it you can cancel, because data encrypted with the key cannot be read once it is gone.</td></tr>
+    <tr><td>68</td><td><strong>A</strong></td><td>AWS WAF checks web requests against rules and blocks patterns such as SQL injection and cross-site scripting.</td></tr>
+    <tr><td>69</td><td><strong>A</strong></td><td>Shield Standard protects against common network attacks for everyone. Shield Advanced is a paid upgrade.</td></tr>
+    <tr><td>70</td><td><strong>B</strong></td><td>GuardDuty studies logs such as VPC Flow Logs, DNS logs and CloudTrail to find threats and unusual behaviour.</td></tr>
+  </tbody></table></div>
+  <div class="sub-title">Part 7: Short Answers (Questions 71–100)</div>
+  <div class="qb-ans"><span class="qb-n">71.</span> Security is shared between AWS and the customer. AWS secures the cloud itself, for example the data centres and hardware. The customer secures what they put in the cloud, for example the OS updates on EC2 and who can access their data.</div>
+  <div class="qb-ans"><span class="qb-n">72.</span> An explicit deny is a policy statement with &quot;Effect&quot;: &quot;Deny&quot;. AWS checks for denies first, so if any policy denies an action, no allow can override it. This makes it a safe way to block risky actions.</div>
+  <div class="qb-ans"><span class="qb-n">73.</span> Code is often shared or pushed to GitHub, so the keys can leak and anyone can use the account. Applications on AWS should use IAM roles, which give short-term credentials automatically.</div>
+  <div class="qb-ans"><span class="qb-n">74.</span> CapEx is a large upfront payment, such as buying servers. OpEx is an ongoing cost paid as you use something. The cloud turns server buying (CapEx) into a monthly pay-as-you-go bill (OpEx).</div>
+  <div class="qb-ans"><span class="qb-n">75.</span> IAM users, groups, roles and policies are not created in any Region. The same identities work in every Region of the account.</div>
+  <div class="qb-ans"><span class="qb-n">76.</span> Instance store is on the host machine and its data is lost when the instance stops; EBS data stays until you delete the volume. EBS volumes can be detached, attached to another instance and backed up with snapshots; instance store cannot.</div>
+  <div class="qb-ans"><span class="qb-n">77.</span> An EBS volume is stored in one AZ and is connected to instances through that AZ&#x27;s network. To use it in another AZ, take a snapshot and create a new volume from the snapshot there.</div>
+  <div class="qb-ans"><span class="qb-n">78.</span> The first snapshot copies all the used blocks. Later snapshots copy only the blocks that changed since the last one, which saves time and storage cost.</div>
+  <div class="qb-ans"><span class="qb-n">79.</span> Instance metadata is information about a running instance, such as its ID, type and IP address. A script inside the instance reads it from 169.254.169.254, for example to tag its own logs with the instance ID.</div>
+  <div class="qb-ans"><span class="qb-n">80.</span> A Spot Instance uses spare EC2 capacity at a big discount, but AWS can take it back with a two-minute warning. It is not suitable for work that must not stop, such as a production database.</div>
+  <div class="qb-ans"><span class="qb-n">81.</span> The bucket name becomes part of its web address, for example bucket-name.s3.amazonaws.com. Two buckets cannot share one address.</div>
+  <div class="qb-ans"><span class="qb-n">82.</span> Multipart upload splits a large file into parts that are uploaded separately and joined by S3. It is recommended for files above about 100 MB and needed above 5 GB.</div>
+  <div class="qb-ans"><span class="qb-n">83.</span> It is a safety switch that stops a bucket or its objects from being made public, even if a policy or ACL tries to. It is on by default for new buckets.</div>
+  <div class="qb-ans"><span class="qb-n">84.</span> Both store data in at least three AZs and open it in milliseconds. Standard-IA has a lower storage price but charges a fee each time data is read, so it suits data that is used rarely.</div>
+  <div class="qb-ans"><span class="qb-n">85.</span> It copies new objects from a bucket in one Region to a bucket in another Region automatically. Example: keeping a copy of important files in a second Region in case the first Region has a problem.</div>
+  <div class="qb-ans"><span class="qb-n">86.</span> AWS uses them for its own network services. Examples: the first address (network address), the next one for the VPC router, one for DNS, one reserved for future use, and the last one (broadcast).</div>
+  <div class="qb-ans"><span class="qb-n">87.</span> Traffic cannot pass through a peered VPC to reach a third one. If A is peered with B and B with C, A cannot reach C unless A and C have their own peering or use a Transit Gateway.</div>
+  <div class="qb-ans"><span class="qb-n">88.</span> It is a route in the VPC that sends S3 traffic through the AWS network. Instances in private subnets can use S3 without an Internet Gateway or NAT gateway, which is safer and avoids NAT charges.</div>
+  <div class="qb-ans"><span class="qb-n">89.</span> An alias record points a name to an AWS resource, such as a load balancer or CloudFront distribution. It works at the root domain (example.com), where a CNAME is not allowed, and it follows the resource&#x27;s IP changes.</div>
+  <div class="qb-ans"><span class="qb-n">90.</span> It is a request that removes cached copies of files from all edge locations before they expire. It is used after a file in the origin has been changed, so users get the new version.</div>
+  <div class="qb-ans"><span class="qb-n">91.</span> RDS is a managed service, so AWS controls the server. AWS installs and patches the OS and database software, takes automatic backups and replaces failed hardware; you only connect to the database.</div>
+  <div class="qb-ans"><span class="qb-n">92.</span> It is the attribute that identifies each item, such as StudentID. DynamoDB uses its value to decide where to store the item, so lookups by this key are very fast.</div>
+  <div class="qb-ans"><span class="qb-n">93.</span> Data that is read again and again is kept in memory, so the app gets it in microseconds. The database receives fewer requests and does not slow down.</div>
+  <div class="qb-ans"><span class="qb-n">94.</span> It is the time a message stays hidden after a worker receives it. If the worker does not delete it in that time, the message appears again so that another worker can process it.</div>
+  <div class="qb-ans"><span class="qb-n">95.</span> It is a separate queue that receives messages that failed processing too many times. The main queue keeps moving, and the failed messages can be checked later.</div>
+  <div class="qb-ans"><span class="qb-n">96.</span> AWS measures only what it can see from the host, such as CPU and network. Memory is used inside the guest OS, so the CloudWatch agent must be installed to send it.</div>
+  <div class="qb-ans"><span class="qb-n">97.</span> Fargate is a serverless way to run containers with ECS or EKS. You give the container&#x27;s CPU and memory, and AWS runs and manages the servers under it.</div>
+  <div class="qb-ans"><span class="qb-n">98.</span> An AWS managed key is created and managed by AWS for one service, and you cannot change its policy. A customer managed key is created by you, and you control its policy, rotation, and whether it is enabled or deleted.</div>
+  <div class="qb-ans"><span class="qb-n">99.</span> AWS WAF filters web requests at the application level, for example blocking SQL injection. AWS Shield protects against DDoS attacks that try to flood a service with traffic.</div>
+  <div class="qb-ans"><span class="qb-n">100.</span> GuardDuty watches logs in the account and reports possible threats. Example: it raises a finding when an EC2 instance talks to an IP address known for crypto-mining.</div>
+</div>
+
+</div><!-- /doc -->

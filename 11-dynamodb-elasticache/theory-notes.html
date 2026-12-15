@@ -1,0 +1,582 @@
+<title>Amazon DynamoDB and ElastiCache</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+
+
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Databases · Theory Notes</div>
+  <div class="doc-title">Amazon DynamoDB &amp; ElastiCache</div>
+  <div class="doc-sub">NoSQL Tables · Keys · Capacity Modes · Indexes · In-Memory Caching · Redis vs Memcached · Cloud Computing 1st Semester</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#s1">1. Why NoSQL?</a>
+  <a class="toc-link" href="#s2">2. What Is DynamoDB?</a>
+  <a class="toc-link" href="#s3">3. Tables, Items, Keys</a>
+  <a class="toc-link" href="#s4">4. Capacity &amp; Consistency</a>
+  <a class="toc-link" href="#s5">5. Indexes &amp; Features</a>
+  <a class="toc-link" href="#s6">6. Why Caching?</a>
+  <a class="toc-link" href="#s7">7. ElastiCache</a>
+  <a class="toc-link" href="#s8">8. Which Database When?</a>
+  <a class="toc-link" href="#s9">9. Summary &amp; Exam</a>
+</div>
+
+<!-- ══ 1 ══ -->
+<div class="section" id="s1">
+  <div class="section-num">Part 1 of 9</div>
+  <div class="section-title">Why Do We Need a NoSQL Database?</div>
+
+  <p>In the RDS class we used <strong>relational</strong> databases: tables with fixed columns, linked by keys. They are perfect for marks, fees and orders. But some applications have very different needs:</p>
+  <ul class="list">
+    <li>A <strong>mobile game</strong> where millions of players update their scores every second.</li>
+    <li>A <strong>shopping cart</strong> where each cart has different items and extra details.</li>
+    <li>A <strong>chat app</strong> storing billions of messages that must load instantly.</li>
+  </ul>
+  <p>These apps need <strong>very fast, predictable speed at any size</strong> and <strong>flexible data</strong>, more than complex JOINs. That is where a <strong>non-relational (NoSQL)</strong> database such as <strong>Amazon DynamoDB</strong> fits.</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🧥</div>
+    <p>A <strong>cloakroom at a wedding</strong>. You hand over your bag and get a <strong>token number</strong>. When you return the token, the attendant goes straight to that number and gives your bag back in seconds, whether there are 50 bags or 50,000. Nobody searches through every bag.<br>
+    <strong>Token number = the key, bag = the item, cloakroom = the DynamoDB table.</strong></p>
+  </div>
+</div>
+
+<!-- ══ 2 ══ -->
+<div class="section" id="s2">
+  <div class="section-num">Part 2 of 9</div>
+  <div class="section-title">What Is Amazon DynamoDB?</div>
+
+  <p><strong>Amazon DynamoDB</strong> is a fully managed, <strong>serverless NoSQL</strong> database that stores data as <strong>key-value</strong> pairs and <strong>documents</strong>. It gives fast performance (single-digit milliseconds) at any scale, and there are <strong>no servers</strong> for you to create or manage.</p>
+
+  <div class="summary-grid">
+    <div class="summary-card"><div class="sc-title">Serverless</div><div class="sc-val">No instance to choose, no OS, no patching. You just create a table.</div></div>
+    <div class="summary-card"><div class="sc-title">Fast at any scale</div><div class="sc-val">Same quick response for 100 items or 100 million items.</div></div>
+    <div class="summary-card"><div class="sc-title">Highly available</div><div class="sc-val">Data is automatically copied across multiple Availability Zones.</div></div>
+    <div class="summary-card"><div class="sc-title">Flexible data</div><div class="sc-val">Each item can have different attributes; only the key is required.</div></div>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Amazon RDS</th><th>Amazon DynamoDB</th></tr></thead>
+    <tbody>
+      <tr><td>Type</td><td>Relational (SQL)</td><td>Non-relational (NoSQL)</td></tr>
+      <tr><td>Servers</td><td>You choose an instance size</td><td>Serverless: no instance at all</td></tr>
+      <tr><td>Structure</td><td>Fixed columns in tables</td><td>Only the key is fixed; other attributes are flexible</td></tr>
+      <tr><td>Joins</td><td>Yes, with SQL</td><td>No joins; related data is kept together</td></tr>
+      <tr><td>Scaling</td><td>Bigger instance or read replicas</td><td>Scales automatically, almost without limit</td></tr>
+      <tr><td>Best for</td><td>Marks, fees, banking, orders</td><td>Shopping carts, game scores, sessions, IoT, chat</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══ 3 ══ -->
+<div class="section" id="s3">
+  <div class="section-num">Part 3 of 9</div>
+  <div class="section-title">Tables, Items, Attributes and Keys</div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">A DynamoDB Table: GameScores</div>
+    <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <g font-size="9.5" text-anchor="middle">
+        <rect x="20" y="40" width="130" height="30" fill="#c2410c"/><text x="85" y="60" fill="#ffffff" font-weight="700">PlayerId</text>
+        <rect x="150" y="40" width="130" height="30" fill="#1d4ed8"/><text x="215" y="60" fill="#ffffff" font-weight="700">GameTitle</text>
+        <rect x="280" y="40" width="400" height="30" fill="#e7e5e4"/><text x="480" y="60" fill="#57534e" font-weight="700">Other attributes (flexible, can differ per item)</text>
+      </g>
+      <g font-size="9.5">
+        <rect x="20" y="70" width="660" height="34" fill="#ffffff" stroke="#e7e5e4"/>
+        <text x="85" y="91" text-anchor="middle">101</text><text x="215" y="91" text-anchor="middle">Cricket Star</text>
+        <text x="295" y="91">Score: 4500</text><text x="400" y="91">Level: 12</text>
+        <rect x="20" y="104" width="660" height="34" fill="#fafaf9" stroke="#e7e5e4"/>
+        <text x="85" y="125" text-anchor="middle">101</text><text x="215" y="125" text-anchor="middle">Space Run</text>
+        <text x="295" y="125">Score: 980</text>
+        <rect x="20" y="138" width="660" height="34" fill="#ffffff" stroke="#e7e5e4"/>
+        <text x="85" y="159" text-anchor="middle">102</text><text x="215" y="159" text-anchor="middle">Cricket Star</text>
+        <text x="295" y="159">Score: 6100</text><text x="400" y="159">Level: 15</text><text x="500" y="159">Badge: "Gold"</text><text x="600" y="159">Team: "Blue"</text>
+      </g>
+      <g stroke="#e7e5e4"><line x1="150" y1="70" x2="150" y2="172"/><line x1="280" y1="70" x2="280" y2="172"/></g>
+      <text x="85" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">Partition key</text>
+      <text x="215" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">Sort key</text>
+      <path d="M150,182 v10 h-130 v-10" fill="none" stroke="#57534e"/>
+      <text x="85" y="208" text-anchor="middle" font-size="9.5" fill="#57534e">Partition key + sort key</text>
+      <text x="85" y="221" text-anchor="middle" font-size="9.5" fill="#57534e">= primary key (unique)</text>
+      <text x="480" y="200" text-anchor="middle" font-size="9.5" fill="#57534e">Each row is an item. Item 3 has extra attributes that items 1 and 2 do not have.</text>
+      <text x="480" y="215" text-anchor="middle" font-size="9.5" fill="#57534e">No table change is needed to add them.</text>
+    </svg>
+  </div>
+
+  <div style="margin: 16px 0;">
+    <div class="record-row"><div class="rec-name">Table</div><div><div class="rec-desc"><strong>Table</strong> — a collection of items, for example <code>GameScores</code> or <code>ShoppingCart</code>.</div></div></div>
+    <div class="record-row"><div class="rec-name">Item</div><div><div class="rec-desc"><strong>Item</strong> — one record, like a row. Maximum size of one item: <strong>400 KB</strong>.</div></div></div>
+    <div class="record-row"><div class="rec-name">Attribute</div><div><div class="rec-desc"><strong>Attribute</strong> — one piece of data inside an item, like <code>Score: 4500</code>. Items can have different attributes.</div></div></div>
+    <div class="record-row"><div class="rec-name">Part. key</div><div><div class="rec-desc"><strong>Partition key</strong> — required. DynamoDB uses it to decide <strong>where the item is stored</strong> and to find it quickly. Choose a key with many different values (like PlayerId), so data spreads evenly.</div></div></div>
+    <div class="record-row"><div class="rec-name">Sort key</div><div><div class="rec-desc"><strong>Sort key</strong> — optional. Items with the same partition key are stored <strong>in order by the sort key</strong>, so you can ask for "all games of player 101".</div></div></div>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Primary Key: Two Types</div>
+    <p><strong>Simple primary key</strong> = partition key only (e.g. <code>StudentId</code>). Every value must be unique.<br>
+    <strong>Composite primary key</strong> = partition key + sort key (e.g. <code>PlayerId</code> + <code>GameTitle</code>). The combination must be unique.</p>
+  </div>
+
+  <div class="sub-title">Reading Data: Query vs Scan</div>
+  <table class="concept-table">
+    <thead><tr><th></th><th>Query</th><th>Scan</th></tr></thead>
+    <tbody>
+      <tr><td>How it works</td><td>Goes straight to items with a given partition key</td><td>Reads <strong>every item</strong> in the table</td></tr>
+      <tr><td>Speed and cost</td><td>Fast and cheap</td><td>Slow and expensive on big tables</td></tr>
+      <tr><td>Example</td><td>All games of player 101</td><td>All players with score above 5000</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">In a table with PlayerId as partition key and GameTitle as sort key, which combination must be unique?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. PlayerId alone, across the whole table</div>
+      <div class="qq-opt">B. GameTitle alone, across the whole table</div>
+      <div class="qq-opt">C. Every attribute value of every item</div>
+      <div class="qq-opt">D. PlayerId and GameTitle taken together</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — With a composite key, the same PlayerId can appear many times (one per game), but each PlayerId + GameTitle pair must be unique.</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 4 ══ -->
+<div class="section" id="s4">
+  <div class="section-num">Part 4 of 9</div>
+  <div class="section-title">Capacity Modes and Read Consistency</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Capacity mode</th><th>How you pay</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>On-demand</strong></td><td>Per read and write request. No planning needed.</td><td>New apps, unpredictable or spiky traffic</td></tr>
+      <tr><td><strong>Provisioned</strong></td><td>You set read and write capacity units (RCU/WCU) per second; auto scaling can adjust them.</td><td>Steady, predictable traffic (often cheaper)</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Capacity units in simple words:</strong> 1 WCU = one write per second of an item up to 1 KB. 1 RCU = one strongly consistent read per second of an item up to 4 KB (or two eventually consistent reads).</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📱</div>
+    <p><strong>On-demand</strong> = a prepaid mobile plan where you pay for each call you make. <strong>Provisioned</strong> = a monthly plan with a fixed number of minutes: cheaper if you know how much you will use.</p>
+  </div>
+
+  <div class="sub-title">Eventually Consistent vs Strongly Consistent Reads</div>
+  <table class="concept-table">
+    <thead><tr><th>Read type</th><th>What you get</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Eventually consistent</strong> (default)</td><td>May return data that is a moment old, just after a write</td><td>Uses half the read capacity</td></tr>
+      <tr><td><strong>Strongly consistent</strong></td><td>Always returns the latest written data</td><td>Uses full read capacity</td></tr>
+    </tbody>
+  </table>
+  <p>This is the same idea as <strong>replica lag</strong> in RDS read replicas: copies of data can be a moment behind.</p>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">A new college app has no idea how many requests it will get, and traffic jumps on result day. Which capacity mode suits it?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. On-demand, paying for each request made</div>
+      <div class="qq-opt">B. Provisioned, with a fixed 5 RCU and 5 WCU</div>
+      <div class="qq-opt">C. Provisioned, with capacity set once a year</div>
+      <div class="qq-opt">D. Strongly consistent mode for every table</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — On-demand needs no planning and handles sudden spikes. Fixed provisioned capacity can be too low on result day, and "strongly consistent" is a read type, not a capacity mode.</div>
+  </div>
+</div>
+
+<!-- ══ 5 ══ -->
+<div class="section" id="s5">
+  <div class="section-num">Part 5 of 9</div>
+  <div class="section-title">Indexes and Useful Features</div>
+
+  <div class="sub-title">Secondary Indexes</div>
+  <p>A <strong>Query</strong> can only use the table's key. To search fast by another attribute, create a <strong>secondary index</strong>.</p>
+  <table class="concept-table">
+    <thead><tr><th>Index</th><th>Keys</th><th>When created</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Global Secondary Index (GSI)</strong></td><td>A different partition key and optional sort key</td><td>Any time</td></tr>
+      <tr><td><strong>Local Secondary Index (LSI)</strong></td><td>Same partition key, different sort key</td><td>Only when the table is created</td></tr>
+    </tbody>
+  </table>
+  <p>Example: the table key is <code>PlayerId</code>, but you want "top scores of game Cricket Star". Create a GSI with <code>GameTitle</code> as partition key and <code>Score</code> as sort key.</p>
+
+  <div class="sub-title">Other Features</div>
+  <ul class="list">
+    <li><strong>DynamoDB Streams:</strong> a log of every change; can trigger an AWS Lambda function (for example, send an email when an order is placed).</li>
+    <li><strong>TTL (Time To Live):</strong> items are deleted automatically after a time you set, such as old login sessions.</li>
+    <li><strong>Global Tables:</strong> the same table copied across several AWS regions for users all over the world.</li>
+    <li><strong>Backups:</strong> on-demand backups and point-in-time recovery (restore to any second in the last 35 days).</li>
+    <li><strong>Encryption at rest:</strong> always on, using AWS KMS.</li>
+    <li><strong>DAX (DynamoDB Accelerator):</strong> an in-memory cache built only for DynamoDB, for microsecond reads.</li>
+  </ul>
+
+  <div class="callout note">
+    <div class="callout-title">Cost Note</div>
+    <p>DynamoDB has an always-free tier that covers a small amount of storage and capacity, which is enough for learning. Check your account's current free tier before a lab.<span class="verify">verify on AWS pricing</span></p>
+  </div>
+</div>
+
+<!-- ══ 6 ══ -->
+<div class="section" id="s6">
+  <div class="section-num">Part 6 of 9</div>
+  <div class="section-title">Why Do We Need Caching?</div>
+
+  <p>Imagine the college website shows the <strong>"Top 10 students"</strong> list. Thousands of visitors open it every minute, and every visit asks the database the same question. The database does the same work again and again, and becomes slow.</p>
+  <p>A <strong>cache</strong> is a small, very fast storage that keeps <strong>frequently used data in memory (RAM)</strong>. Reading from RAM takes <strong>microseconds</strong>, while a database read from disk takes milliseconds.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Lazy Loading (Cache-Aside): Check the Cache First</div>
+    <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="ca1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803d"/></marker>
+        <marker id="ca2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker>
+      </defs>
+      <rect x="20" y="90" width="140" height="62" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="90" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Application</text>
+      <text x="90" y="133" text-anchor="middle" font-size="9" fill="#78716c">needs "Top 10"</text>
+      <rect x="290" y="20" width="160" height="62" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
+      <text x="370" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">ElastiCache</text>
+      <text x="370" y="63" text-anchor="middle" font-size="9" fill="#78716c">in memory (microseconds)</text>
+      <ellipse cx="520" cy="166" rx="90" ry="11" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
+      <path d="M430,166 v40 a90,11 0 0 0 180,0 v-40" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
+      <text x="520" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">Database (RDS)</text>
+      <text x="520" y="207" text-anchor="middle" font-size="9" fill="#78716c">on disk (milliseconds)</text>
+      <line x1="162" y1="100" x2="286" y2="56" stroke="#15803d" stroke-width="1.8" marker-end="url(#ca1)"/>
+      <text x="205" y="64" font-size="9.5" font-weight="700" fill="#15803d">① ask cache</text>
+      <text x="470" y="40" font-size="9.5" fill="#15803d">Cache HIT → return at once ✓</text>
+      <line x1="162" y1="140" x2="426" y2="180" stroke="#c2410c" stroke-width="1.8" marker-end="url(#ca2)"/>
+      <text x="230" y="182" font-size="9.5" font-weight="700" fill="#c2410c">② MISS → read database</text>
+      <path d="M520,152 C520,110 480,82 452,70" fill="none" stroke="#15803d" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#ca1)"/>
+      <text x="530" y="112" font-size="9.5" fill="#15803d">③ save result in cache</text>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cache hit</strong></td><td>The data is found in the cache, so it is returned very fast.</td></tr>
+      <tr><td><strong>Cache miss</strong></td><td>The data is not in the cache, so the app reads the database and then stores the answer in the cache.</td></tr>
+      <tr><td><strong>Lazy loading (cache-aside)</strong></td><td>Data is put in the cache only when someone asks for it.</td></tr>
+      <tr><td><strong>Write-through</strong></td><td>Every time data is written to the database, it is also written to the cache, so the cache is always fresh.</td></tr>
+      <tr><td><strong>TTL</strong></td><td>Cached data expires after a set time, so old data does not stay for ever.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📒</div>
+    <p>A shopkeeper keeps the <strong>prices of the 20 most-asked items on a small card at the counter</strong> (cache). For those, he answers instantly. For anything else, he walks to the back room and checks the big register (database), then may add that price to the card too.</p>
+  </div>
+</div>
+
+<!-- ══ 7 ══ -->
+<div class="section" id="s7">
+  <div class="section-num">Part 7 of 9</div>
+  <div class="section-title">Amazon ElastiCache</div>
+
+  <p><strong>Amazon ElastiCache</strong> is a fully managed <strong>in-memory caching</strong> service. AWS sets up, patches, monitors and repairs the cache servers; your application simply reads and writes data with very low latency. It supports three engines: <strong>Redis OSS</strong>, <strong>Valkey</strong> (an open-source Redis-compatible engine) and <strong>Memcached</strong>. A <strong>serverless</strong> option is also available.<span class="verify">verify on AWS docs</span></p>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Redis OSS / Valkey</th><th>Memcached</th></tr></thead>
+    <tbody>
+      <tr><td>Data types</td><td>Rich: strings, lists, sets, sorted sets, hashes</td><td>Simple key-value only</td></tr>
+      <tr><td>Data saved to disk (persistence)</td><td>Yes, with snapshots/backups</td><td>No: data is lost on restart</td></tr>
+      <tr><td>Replication and Multi-AZ failover</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Threads</td><td>Mostly single-threaded per node</td><td>Multi-threaded</td></tr>
+      <tr><td>Extra features</td><td>Pub/sub messaging, leaderboards with sorted sets</td><td>Very simple and fast object caching</td></tr>
+      <tr><td>Choose when</td><td>You need backups, high availability or advanced data types</td><td>You need a simple cache and can lose it on restart</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Common Uses</div>
+  <ul class="list">
+    <li><strong>Database query caching:</strong> keep popular query results to reduce load on RDS.</li>
+    <li><strong>Session store:</strong> keep users' login sessions so any web server can use them.</li>
+    <li><strong>Leaderboards:</strong> Redis sorted sets keep game rankings in order automatically.</li>
+    <li><strong>Real-time counters:</strong> page views, likes, rate limiting.</li>
+  </ul>
+
+  <div class="callout key">
+    <div class="callout-title">ElastiCache vs DAX</div>
+    <p><strong>DAX</strong> works only in front of <strong>DynamoDB</strong>. <strong>ElastiCache</strong> is a general-purpose cache that can sit in front of RDS, DynamoDB or any other data source.</p>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 3</div>
+    <div class="qq-text">A game needs a cache that keeps a ranked leaderboard, survives a node failure and can be backed up. Which engine should it use?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Memcached, because it is multi-threaded</div>
+      <div class="qq-opt">B. Redis OSS with sorted sets and replicas</div>
+      <div class="qq-opt">C. Memcached, because it saves data to disk</div>
+      <div class="qq-opt">D. DAX, because it caches any database</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — Redis supports sorted sets (leaderboards), replication with failover, and backups. Memcached has none of these, and DAX only works with DynamoDB.</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 8 ══ -->
+<div class="section" id="s8">
+  <div class="section-num">Part 8 of 9</div>
+  <div class="section-title">Which AWS Database When?</div>
+
+  <div class="table-wrap">
+  <table class="concept-table">
+    <thead><tr><th>Need</th><th>Choose</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Student records, fees, orders with relations and SQL</td><td><strong>Amazon RDS</strong></td><td>Relational tables and JOINs</td></tr>
+      <tr><td>Same as above but very busy, highest availability</td><td><strong>Amazon Aurora</strong></td><td>Faster, 6 copies across 3 AZs</td></tr>
+      <tr><td>Millions of users, flexible data, no servers</td><td><strong>Amazon DynamoDB</strong></td><td>Serverless NoSQL, scales automatically</td></tr>
+      <tr><td>Make an existing database faster for repeated reads</td><td><strong>Amazon ElastiCache</strong></td><td>In-memory cache in front of the database</td></tr>
+      <tr><td>Microsecond reads in front of DynamoDB only</td><td><strong>DAX</strong></td><td>Cache built for DynamoDB</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 4</div>
+    <div class="qq-text">The college "Top 10 students" page reads the same RDS query thousands of times a minute and the database is slow. What is the simplest fix?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Move all tables from RDS to DynamoDB</div>
+      <div class="qq-opt">B. Run a full Scan of the table more often</div>
+      <div class="qq-opt">C. Cache that query result in ElastiCache</div>
+      <div class="qq-opt">D. Turn off automated backups on the database</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — The same result is read again and again, so caching it in memory removes most of the load. Moving databases is a big change, Scan is slow, and backups are not the cause.</div>
+  </div>
+</div>
+
+<!-- ══ 9 ══ -->
+<div class="section" id="s9">
+  <div class="section-num">Part 9 of 9</div>
+  <div class="section-title">AWS CLI, Summary &amp; Exam Points</div>
+
+<div class="cli"><span class="c"># Create a DynamoDB table (on-demand)</span>
+<span class="p">$</span> aws dynamodb create-table --table-name GameScores \
+      --attribute-definitions AttributeName=PlayerId,AttributeType=S AttributeName=GameTitle,AttributeType=S \
+      --key-schema AttributeName=PlayerId,KeyType=HASH AttributeName=GameTitle,KeyType=RANGE \
+      --billing-mode PAY_PER_REQUEST
+
+<span class="c"># Add an item</span>
+<span class="p">$</span> aws dynamodb put-item --table-name GameScores \
+      --item '{"PlayerId":{"S":"101"},"GameTitle":{"S":"Cricket Star"},"Score":{"N":"4500"}}'
+
+<span class="c"># Read one item by its full key</span>
+<span class="p">$</span> aws dynamodb get-item --table-name GameScores \
+      --key '{"PlayerId":{"S":"101"},"GameTitle":{"S":"Cricket Star"}}'</div>
+  <p>In the CLI, <code>HASH</code> means partition key and <code>RANGE</code> means sort key. <code>S</code> = string, <code>N</code> = number.</p>
+
+  <table class="concept-table">
+    <thead><tr><th>Topic</th><th>Key point</th></tr></thead>
+    <tbody>
+      <tr><td>DynamoDB</td><td>Serverless NoSQL key-value and document database, fast at any scale</td></tr>
+      <tr><td>Item / attribute</td><td>Item = one record (max 400 KB); attributes can differ per item</td></tr>
+      <tr><td>Partition key</td><td>Required; decides where data is stored; must be unique if used alone</td></tr>
+      <tr><td>Sort key</td><td>Optional; orders items with the same partition key</td></tr>
+      <tr><td>Query vs Scan</td><td>Query uses the key (fast); Scan reads everything (slow)</td></tr>
+      <tr><td>Capacity modes</td><td>On-demand (pay per request) or Provisioned (RCU/WCU)</td></tr>
+      <tr><td>Consistency</td><td>Eventually consistent (default) or strongly consistent reads</td></tr>
+      <tr><td>Indexes</td><td>GSI any time with a new key; LSI only at table creation</td></tr>
+      <tr><td>Features</td><td>Streams, TTL, Global Tables, point-in-time recovery, DAX</td></tr>
+      <tr><td>Cache</td><td>Fast in-memory copy of frequently used data; hit, miss, TTL</td></tr>
+      <tr><td>ElastiCache</td><td>Managed cache: Redis OSS / Valkey (rich, durable) or Memcached (simple)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Exam Points</div>
+  <ul class="list">
+    <li>Serverless NoSQL with single-digit millisecond speed at any scale → <strong>DynamoDB</strong>.</li>
+    <li>Unpredictable traffic, no capacity planning → <strong>DynamoDB on-demand</strong>.</li>
+    <li>Must always read the latest data → <strong>strongly consistent read</strong>.</li>
+    <li>Search by an attribute that is not the key → <strong>Global Secondary Index</strong>.</li>
+    <li>Delete old sessions automatically → <strong>DynamoDB TTL</strong>.</li>
+    <li>Reduce repeated read load on RDS → <strong>ElastiCache</strong>.</li>
+    <li>Cache with backups, replication or sorted sets → <strong>Redis OSS / Valkey</strong>; simplest multi-threaded cache → <strong>Memcached</strong>.</li>
+    <li>Microsecond cache for DynamoDB only → <strong>DAX</strong>.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">A shopping app stores carts whose items and extra details differ for every customer, expects millions of users, and does not want to manage any servers. Which service fits best?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Amazon RDS for MySQL with a large instance class</div>
+      <div class="qq-opt">B. Amazon ElastiCache for Memcached as the main store</div>
+      <div class="qq-opt">C. Amazon Aurora with fifteen read replicas added</div>
+      <div class="qq-opt">D. Amazon DynamoDB with on-demand capacity</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — Flexible items, huge scale and no servers point to DynamoDB. RDS and Aurora need fixed tables and instances, and Memcached loses data on restart, so it cannot be the main store.</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

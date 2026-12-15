@@ -1,0 +1,417 @@
+<title>AWS Containers: ECS, EKS &amp; Fargate</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Containers · Theory Notes</div>
+  <div class="doc-title">AWS Containers: ECS, EKS &amp; Fargate</div>
+  <div class="doc-sub">Containers vs VMs · Images · Amazon ECR · Amazon ECS · AWS Fargate · Amazon EKS · Cloud Computing 1st Semester</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#s1">1. What Is a Container?</a>
+  <a class="toc-link" href="#s2">2. Images &amp; ECR</a>
+  <a class="toc-link" href="#s3">3. Amazon ECS</a>
+  <a class="toc-link" href="#s4">4. Fargate vs EC2</a>
+  <a class="toc-link" href="#s5">5. Amazon EKS</a>
+  <a class="toc-link" href="#s6">6. Summary &amp; Exam</a>
+</div>
+
+<!-- ══ 1 ══ -->
+<div class="section" id="s1">
+  <div class="section-num">Part 1 of 6</div>
+  <div class="section-title">What Is a Container?</div>
+
+  <p>A developer says, <em>"The app works on my laptop!"</em>, but on the server it fails because a library or version is different. A <strong>container</strong> solves this. It packs the <strong>application together with everything it needs</strong> (code, runtime, libraries, settings) into one unit that runs the same way on any machine.</p>
+  <p>A <strong>virtual machine (VM)</strong>, like EC2, carries a <strong>full guest operating system</strong>. A container does not. All containers on a host <strong>share the host's operating system kernel</strong>, so they are much smaller and start in <strong>seconds</strong> instead of minutes.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Virtual Machines vs Containers</div>
+    <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <text x="170" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#44403c">Virtual machines</text>
+      <g font-size="9" text-anchor="middle">
+        <rect x="30" y="30" width="85" height="26" rx="5" fill="#fed7aa"/><text x="72" y="47" fill="#9a3412">App A</text>
+        <rect x="128" y="30" width="85" height="26" rx="5" fill="#fed7aa"/><text x="170" y="47" fill="#9a3412">App B</text>
+        <rect x="226" y="30" width="85" height="26" rx="5" fill="#fed7aa"/><text x="268" y="47" fill="#9a3412">App C</text>
+        <rect x="30" y="60" width="85" height="22" rx="5" fill="#fef3c7"/><text x="72" y="75" fill="#92400e">Libraries</text>
+        <rect x="128" y="60" width="85" height="22" rx="5" fill="#fef3c7"/><text x="170" y="75" fill="#92400e">Libraries</text>
+        <rect x="226" y="60" width="85" height="22" rx="5" fill="#fef3c7"/><text x="268" y="75" fill="#92400e">Libraries</text>
+        <rect x="30" y="86" width="85" height="34" rx="5" fill="#e0e7ff" stroke="#4f46e5"/><text x="72" y="107" fill="#3730a3">Guest OS</text>
+        <rect x="128" y="86" width="85" height="34" rx="5" fill="#e0e7ff" stroke="#4f46e5"/><text x="170" y="107" fill="#3730a3">Guest OS</text>
+        <rect x="226" y="86" width="85" height="34" rx="5" fill="#e0e7ff" stroke="#4f46e5"/><text x="268" y="107" fill="#3730a3">Guest OS</text>
+        <rect x="30" y="126" width="281" height="28" rx="5" fill="#e7e5e4"/><text x="170" y="144" fill="#44403c">Hypervisor</text>
+        <rect x="30" y="158" width="281" height="28" rx="5" fill="#d6d3d1"/><text x="170" y="176" fill="#44403c">Host operating system + hardware</text>
+      </g>
+      <text x="530" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#44403c">Containers</text>
+      <g font-size="9" text-anchor="middle">
+        <rect x="390" y="60" width="85" height="26" rx="5" fill="#fed7aa"/><text x="432" y="77" fill="#9a3412">App A</text>
+        <rect x="488" y="60" width="85" height="26" rx="5" fill="#fed7aa"/><text x="530" y="77" fill="#9a3412">App B</text>
+        <rect x="586" y="60" width="85" height="26" rx="5" fill="#fed7aa"/><text x="628" y="77" fill="#9a3412">App C</text>
+        <rect x="390" y="90" width="85" height="22" rx="5" fill="#fef3c7"/><text x="432" y="105" fill="#92400e">Libraries</text>
+        <rect x="488" y="90" width="85" height="22" rx="5" fill="#fef3c7"/><text x="530" y="105" fill="#92400e">Libraries</text>
+        <rect x="586" y="90" width="85" height="22" rx="5" fill="#fef3c7"/><text x="628" y="105" fill="#92400e">Libraries</text>
+        <rect x="390" y="126" width="281" height="28" rx="5" fill="#dcfce7" stroke="#15803d"/><text x="530" y="144" fill="#166534">Container runtime (e.g. Docker)</text>
+        <rect x="390" y="158" width="281" height="28" rx="5" fill="#d6d3d1"/><text x="530" y="176" fill="#44403c">Host operating system (shared kernel) + hardware</text>
+      </g>
+      <text x="170" y="210" text-anchor="middle" font-size="9.5" fill="#57534e">Each VM carries its own OS: heavy, boots in minutes</text>
+      <text x="530" y="210" text-anchor="middle" font-size="9.5" fill="#57534e">Containers share one OS: light, start in seconds</text>
+    </svg>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🚢</div>
+    <p>Before shipping containers, every port packed goods differently. The steel <strong>shipping container</strong> made one standard box that fits every ship, train and truck. A software container is the same idea: <strong>one standard box for your app</strong> that runs on a laptop, a server or the cloud without changes.</p>
+  </div>
+</div>
+
+<!-- ══ 2 ══ -->
+<div class="section" id="s2">
+  <div class="section-num">Part 2 of 6</div>
+  <div class="section-title">Images, Registries and Amazon ECR</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Term</th><th>Meaning</th><th>Simple picture</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Dockerfile</strong></td><td>A text file with the steps to build an image</td><td>The recipe</td></tr>
+      <tr><td><strong>Image</strong></td><td>A read-only package of the app and its dependencies</td><td>The packed tiffin box</td></tr>
+      <tr><td><strong>Container</strong></td><td>A running copy of an image</td><td>The tiffin being eaten</td></tr>
+      <tr><td><strong>Registry</strong></td><td>A store for images (Docker Hub, Amazon ECR)</td><td>The tiffin shelf</td></tr>
+      <tr><td><strong>Tag</strong></td><td>A version label on an image, e.g. <code>nginx:latest</code></td><td>The date sticker</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Amazon ECR (Elastic Container Registry)</strong> is AWS's managed registry. You <strong>push</strong> your images to an ECR repository and ECS or EKS <strong>pull</strong> them when they start containers.</p>
+  <ul class="list">
+    <li><strong>Private repositories</strong> are controlled with IAM, so only allowed users and services can pull.</li>
+    <li><strong>Image scanning</strong> can check images for known security vulnerabilities.</li>
+    <li><strong>ECR Public Gallery</strong> (<code>public.ecr.aws</code>) hosts public images such as nginx. Our lab uses one, so we do not need to build anything.</li>
+  </ul>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 3 ══ -->
+<div class="section" id="s3">
+  <div class="section-num">Part 3 of 6</div>
+  <div class="section-title">Amazon ECS — Elastic Container Service</div>
+
+  <p><strong>Amazon ECS</strong> is AWS's own <strong>container orchestrator</strong>. Running one container by hand is easy; running hundreds, restarting the ones that crash and spreading them across servers is hard. ECS does that work for you.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">ECS Building Blocks</div>
+    <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="e1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <rect x="15" y="65" width="170" height="90" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="100" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Task definition</text>
+      <text x="100" y="108" text-anchor="middle" font-size="8.5" fill="#57534e">image: nginx</text>
+      <text x="100" y="122" text-anchor="middle" font-size="8.5" fill="#57534e">CPU 0.25 vCPU · memory 0.5 GB</text>
+      <text x="100" y="136" text-anchor="middle" font-size="8.5" fill="#57534e">port 80</text>
+      <rect x="250" y="20" width="435" height="180" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="467" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">ECS cluster</text>
+      <rect x="270" y="55" width="395" height="125" rx="9" fill="#ffffff" stroke="#fdba74" stroke-dasharray="5 3"/>
+      <text x="467" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Service (desired count = 3)</text>
+      <g font-size="9" text-anchor="middle" font-weight="600">
+        <rect x="290" y="88" width="105" height="70" rx="8" fill="#dcfce7" stroke="#15803d"/><text x="342" y="118" fill="#166534">Task 1</text><text x="342" y="134" font-weight="400" font-size="8" fill="#166534">running</text>
+        <rect x="415" y="88" width="105" height="70" rx="8" fill="#dcfce7" stroke="#15803d"/><text x="467" y="118" fill="#166534">Task 2</text><text x="467" y="134" font-weight="400" font-size="8" fill="#166534">running</text>
+        <rect x="540" y="88" width="105" height="70" rx="8" fill="#fee2e2" stroke="#b91c1c"/><text x="592" y="118" fill="#991b1b">Task 3</text><text x="592" y="134" font-weight="400" font-size="8" fill="#991b1b">crashed → replaced</text>
+      </g>
+      <line x1="187" y1="110" x2="246" y2="110" stroke="#c2410c" stroke-width="1.8" marker-end="url(#e1)"/>
+      <text x="216" y="102" text-anchor="middle" font-size="9" fill="#c2410c">runs as</text>
+      <text x="350" y="214" text-anchor="middle" font-size="9.5" fill="#57534e">The blueprint (task definition) is used to start tasks; the service keeps the count right.</text>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>ECS term</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cluster</strong></td><td>A logical group where your tasks and services run</td></tr>
+      <tr><td><strong>Task definition</strong></td><td>The blueprint: which image, how much CPU and memory, which ports, which IAM role</td></tr>
+      <tr><td><strong>Task</strong></td><td>A running copy of a task definition (one or more containers)</td></tr>
+      <tr><td><strong>Service</strong></td><td>Keeps a desired number of tasks running, replaces failed ones, and can sit behind a load balancer</td></tr>
+      <tr><td><strong>Task execution role</strong></td><td>IAM role that lets ECS pull the image and send logs to CloudWatch</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">A website must always have 3 copies of its container running. If one copy crashes, a new one must start automatically. Which ECS feature does this?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. A task definition revision</div>
+      <div class="qq-opt">B. An ECS service with desired count 3</div>
+      <div class="qq-opt">C. An ECR image scan</div>
+      <div class="qq-opt">D. A larger CPU value in the task definition</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — A service keeps the desired number of tasks running and replaces any task that stops. A task definition is only the blueprint, image scanning checks for vulnerabilities, and more CPU does not restart crashed tasks.</div>
+  </div>
+</div>
+
+<!-- ══ 4 ══ -->
+<div class="section" id="s4">
+  <div class="section-num">Part 4 of 6</div>
+  <div class="section-title">Where Do Tasks Run? Fargate vs EC2</div>
+
+  <p>Containers still need CPU and memory from somewhere. ECS gives you two <strong>launch types</strong>:</p>
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>AWS Fargate</th><th>EC2 launch type</th></tr></thead>
+    <tbody>
+      <tr><td>Servers</td><td><strong>Serverless</strong>: no EC2 instances to see or manage</td><td>You run EC2 instances in the cluster</td></tr>
+      <tr><td>Patching and scaling servers</td><td>Done by AWS</td><td>Your job</td></tr>
+      <tr><td>You choose</td><td>CPU and memory per task</td><td>Instance types and how many</td></tr>
+      <tr><td>Billing</td><td>Per second for the vCPU and memory a task uses</td><td>For the EC2 instances, even if partly empty</td></tr>
+      <tr><td>Best for</td><td>Most new apps, small teams, beginners</td><td>Special hardware (e.g. GPUs), full control, steady large workloads</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🚕</div>
+    <p><strong>EC2 launch type</strong> is like owning a car: you choose it, fill fuel, get it serviced and pay even when it stands in the parking. <strong>Fargate</strong> is like booking a cab: you just say where to go and pay only for the ride.</p>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 5 ══ -->
+<div class="section" id="s5">
+  <div class="section-num">Part 5 of 6</div>
+  <div class="section-title">Amazon EKS and Choosing a Service</div>
+
+  <p><strong>Kubernetes</strong> is a popular open-source container orchestrator used in many companies and on every major cloud. <strong>Amazon EKS (Elastic Kubernetes Service)</strong> runs Kubernetes for you: AWS manages the <strong>control plane</strong> (the "brain" of the cluster), and your containers run on EC2 worker nodes or on Fargate.</p>
+  <ul class="list">
+    <li>In Kubernetes, the smallest unit is a <strong>pod</strong> (one or more containers), similar to an ECS task.</li>
+    <li>EKS has an <strong>hourly charge for each cluster</strong>, plus the cost of the nodes or Fargate it uses. ECS itself has no extra charge.</li>
+    <li>Choose EKS when the team already uses Kubernetes or needs the same tools on several clouds.</li>
+  </ul>
+
+  <table class="concept-table">
+    <thead><tr><th>Need</th><th>Best fit</th></tr></thead>
+    <tbody>
+      <tr><td>Store and share container images</td><td>Amazon ECR</td></tr>
+      <tr><td>Simple, AWS-native way to run containers</td><td>Amazon ECS</td></tr>
+      <tr><td>Already using Kubernetes / multi-cloud</td><td>Amazon EKS</td></tr>
+      <tr><td>Run containers without managing servers</td><td>AWS Fargate (with ECS or EKS)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">A small startup wants to run its container on AWS but has nobody to patch or scale servers. Which option fits best?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. ECS with the EC2 launch type</div>
+      <div class="qq-opt">B. Three EC2 instances with Docker installed</div>
+      <div class="qq-opt">C. An EKS cluster on self-managed nodes</div>
+      <div class="qq-opt">D. ECS with AWS Fargate</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — With Fargate there are no servers to patch or scale; AWS provides the compute for each task. All the other options leave the team managing EC2 instances.</div>
+  </div>
+</div>
+
+<!-- ══ 6 ══ -->
+<div class="section" id="s6">
+  <div class="section-num">Part 6 of 6</div>
+  <div class="section-title">Summary &amp; Exam Points</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Topic</th><th>Key point</th></tr></thead>
+    <tbody>
+      <tr><td>Container</td><td>App + dependencies in one unit; shares the host OS kernel; starts in seconds</td></tr>
+      <tr><td>Image / Registry</td><td>Read-only package of the app / store for images</td></tr>
+      <tr><td>Amazon ECR</td><td>AWS managed container registry, private repos with IAM, image scanning</td></tr>
+      <tr><td>Amazon ECS</td><td>AWS-native orchestrator: cluster, task definition, task, service</td></tr>
+      <tr><td>AWS Fargate</td><td>Serverless compute for containers; pay per second for vCPU and memory</td></tr>
+      <tr><td>Amazon EKS</td><td>Managed Kubernetes; AWS runs the control plane</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Exam Points</div>
+  <ul class="list">
+    <li>Store Docker images privately on AWS → <strong>Amazon ECR</strong>.</li>
+    <li>Run containers <strong>without managing servers</strong> → <strong>AWS Fargate</strong>.</li>
+    <li>Run <strong>Kubernetes</strong> on AWS → <strong>Amazon EKS</strong>.</li>
+    <li>Blueprint of a container (image, CPU, memory, ports) → <strong>task definition</strong>.</li>
+    <li>Keep N copies running and replace failed ones → <strong>ECS service</strong>.</li>
+    <li>Need GPU or full control of hosts → <strong>EC2 launch type</strong>.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">In ECS, where do you specify which image to use and how much CPU and memory a container gets?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. In the task definition</div>
+      <div class="qq-opt">B. In the ECR repository policy</div>
+      <div class="qq-opt">C. In the cluster name</div>
+      <div class="qq-opt">D. In the VPC security group</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — The task definition is the blueprint that lists the image, CPU, memory and ports. A repository policy controls access to images, a cluster name is just a label, and a security group controls network traffic.</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

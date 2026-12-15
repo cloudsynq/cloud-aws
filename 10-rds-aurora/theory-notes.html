@@ -1,0 +1,1024 @@
+<title>Amazon RDS and Aurora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Databases · Theory Notes</div>
+  <div class="doc-title">Amazon RDS &amp; Aurora</div>
+  <div class="doc-sub">Managed Databases · Engines · Multi-AZ · Read Replicas · Backups · Security · Aurora · Cloud Computing 1st Semester</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#s1">1. Database Basics</a>
+  <a class="toc-link" href="#s1-sql">SQL vs MySQL</a>
+  <a class="toc-link" href="#s1-managed">Managed Database</a>
+  <a class="toc-link" href="#s2">2. What Is RDS?</a>
+  <a class="toc-link" href="#s3">3. Building Blocks</a>
+  <a class="toc-link" href="#s4">4. Multi-AZ</a>
+  <a class="toc-link" href="#s5">5. Read Replicas</a>
+  <a class="toc-link" href="#s6">6. Backups</a>
+  <a class="toc-link" href="#s7">7. Security</a>
+  <a class="toc-link" href="#s8">8. Aurora</a>
+  <a class="toc-link" href="#s9">9. Summary &amp; Exam</a>
+</div>
+
+<!-- ══ 1 ══ -->
+<div class="section" id="s1">
+  <div class="section-num">Part 1 of 9</div>
+  <div class="section-title">Database Basics and Managed Databases</div>
+
+  <div class="callout key">
+    <div class="callout-title">What Is a Database?</div>
+    <p>A <strong>database</strong> is an organised place to store data so that it can be easily <strong>saved, searched, updated and deleted</strong>.<br>
+    <strong>Example:</strong> a college stores every student's name, roll number and marks in a database, so a teacher can find any student's marks in a second.</p>
+  </div>
+
+  <div class="sub-title">Relational vs Non-relational Databases</div>
+  <p>Databases come in two main families. The difference is <strong>how the data is arranged</strong>.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Relational (Tables) vs Non-relational (Documents)</div>
+    <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="dbA" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <text x="175" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Relational (SQL)</text>
+      <text x="40" y="40" font-size="9.5" font-weight="700" fill="#57534e">Table: students</text>
+      <g font-size="9.5" fill="#1c1917">
+        <rect x="40" y="46" width="160" height="22" fill="#fed7aa" stroke="#c2410c"/>
+        <line x1="90" y1="46" x2="90" y2="112" stroke="#c2410c"/>
+        <text x="65" y="61" text-anchor="middle" font-weight="700">roll</text><text x="145" y="61" text-anchor="middle" font-weight="700">name</text>
+        <rect x="40" y="68" width="160" height="22" fill="#ffffff" stroke="#c2410c"/><text x="65" y="83" text-anchor="middle">1</text><text x="145" y="83" text-anchor="middle">Aman</text>
+        <rect x="40" y="90" width="160" height="22" fill="#ffffff" stroke="#c2410c"/><text x="65" y="105" text-anchor="middle">2</text><text x="145" y="105" text-anchor="middle">Riya</text>
+        <line x1="90" y1="46" x2="90" y2="112" stroke="#c2410c"/>
+      </g>
+      <text x="40" y="158" font-size="9.5" font-weight="700" fill="#57534e">Table: marks</text>
+      <g font-size="9.5" fill="#1c1917">
+        <rect x="40" y="164" width="240" height="22" fill="#fed7aa" stroke="#c2410c"/>
+        <text x="65" y="179" text-anchor="middle" font-weight="700">roll</text><text x="140" y="179" text-anchor="middle" font-weight="700">subject</text><text x="235" y="179" text-anchor="middle" font-weight="700">marks</text>
+        <rect x="40" y="186" width="240" height="22" fill="#ffffff" stroke="#c2410c"/><text x="65" y="201" text-anchor="middle">1</text><text x="140" y="201" text-anchor="middle">Cloud</text><text x="235" y="201" text-anchor="middle">85</text>
+        <rect x="40" y="208" width="240" height="22" fill="#ffffff" stroke="#c2410c"/><text x="65" y="223" text-anchor="middle">2</text><text x="140" y="223" text-anchor="middle">Cloud</text><text x="235" y="223" text-anchor="middle">90</text>
+        <line x1="90" y1="164" x2="90" y2="230" stroke="#c2410c"/><line x1="190" y1="164" x2="190" y2="230" stroke="#c2410c"/>
+      </g>
+      <path d="M40,90 C10,110 10,170 37,186" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#dbA)"/>
+      <text x="215" y="132" font-size="9" fill="#1d4ed8" font-weight="600">Tables are linked by the</text>
+      <text x="215" y="145" font-size="9" fill="#1d4ed8" font-weight="600">common column "roll"</text>
+
+      <line x1="350" y1="12" x2="350" y2="238" stroke="#e7e5e4" stroke-width="2"/>
+
+      <text x="525" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">Non-relational (NoSQL, document)</text>
+      <rect x="370" y="40" width="148" height="112" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+      <g font-family="Consolas, monospace" font-size="9.5" fill="#1c1917">
+        <text x="382" y="60">{</text><text x="392" y="76">"roll": 1,</text><text x="392" y="92">"name": "Aman",</text>
+        <text x="392" y="108">"hobbies": [</text><text x="402" y="124">"cricket","music"]</text><text x="382" y="142">}</text>
+      </g>
+      <rect x="532" y="40" width="152" height="128" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+      <g font-family="Consolas, monospace" font-size="9.5" fill="#1c1917">
+        <text x="544" y="60">{</text><text x="554" y="76">"roll": 2,</text><text x="554" y="92">"name": "Riya",</text>
+        <text x="554" y="108">"sport": "Football",</text><text x="554" y="124">"certificate":</text><text x="564" y="140">"State level"</text><text x="544" y="158">}</text>
+      </g>
+      <text x="525" y="196" text-anchor="middle" font-size="9.5" fill="#57534e">Each record (document) can have different fields.</text>
+      <text x="525" y="212" text-anchor="middle" font-size="9.5" fill="#57534e">Every row in a table has the same columns.</text>
+    </svg>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card"><div class="sc-title">Relational (SQL)</div><div class="sc-val">Data in <strong>tables</strong> (rows and columns). Fixed structure. Tables are <strong>linked by a common column</strong> such as roll number.<br>Examples: MySQL, PostgreSQL · AWS: <strong>RDS, Aurora</strong></div></div>
+    <div class="summary-card"><div class="sc-title">Non-relational (NoSQL)</div><div class="sc-val">Data as <strong>key-value, document or graph</strong>. Flexible fields: each record can be different.<br>Examples: MongoDB · AWS: <strong>DynamoDB</strong></div></div>
+  </div>
+
+  <p>A non-relational <strong>document</strong> looks like this (JSON format):</p>
+<div class="cli"><span class="o">{ "roll": 1, "name": "Aman", "hobbies": ["cricket", "music"] }</span></div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Relational (SQL)</th><th>Non-relational (NoSQL)</th></tr></thead>
+    <tbody>
+      <tr><td>Format</td><td>Tables with rows and columns</td><td>Key-value pairs, documents (JSON) or graphs</td></tr>
+      <tr><td>Structure</td><td>Fixed: every row has the same columns</td><td>Flexible: each record can have different fields</td></tr>
+      <tr><td>Linking data</td><td>Tables joined by a common column (JOIN)</td><td>Related data usually kept together in one record</td></tr>
+      <tr><td>Typical use</td><td>Banking, college records, orders and payments</td><td>Shopping carts, gaming scores, chat messages, very large apps</td></tr>
+      <tr><td>AWS service</td><td>Amazon RDS, Amazon Aurora</td><td>Amazon DynamoDB</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🗂️ — The College Office</div>
+    <p><strong>Relational</strong> = the office keeps <strong>separate registers</strong>: Admission, Fees and Marks. Each register has fixed columns, and every page has a roll number. To see all of Aman's details, the clerk opens all three registers and matches them by roll number. In SQL this matching is called a <strong>JOIN</strong>.<br><br>
+    <strong>Non-relational</strong> (document type) = the office keeps <strong>one file per student</strong> with everything inside. Riya's file can contain an extra sports certificate that Aman's file does not have, and the whole file is found instantly by roll number.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Separate Registers (Relational) vs One File per Student (Non-relational)</div>
+    <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="dbB" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <g font-size="9.5">
+        <rect x="20" y="30" width="110" height="44" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><rect x="20" y="30" width="10" height="44" fill="#c2410c"/>
+        <text x="80" y="49" text-anchor="middle" font-weight="700" fill="#9a3412">Admission</text><text x="80" y="64" text-anchor="middle" fill="#57534e">roll 1: Aman</text>
+        <rect x="20" y="90" width="110" height="44" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><rect x="20" y="90" width="10" height="44" fill="#c2410c"/>
+        <text x="80" y="109" text-anchor="middle" font-weight="700" fill="#9a3412">Fees</text><text x="80" y="124" text-anchor="middle" fill="#57534e">roll 1: paid</text>
+        <rect x="20" y="150" width="110" height="44" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><rect x="20" y="150" width="10" height="44" fill="#c2410c"/>
+        <text x="80" y="169" text-anchor="middle" font-weight="700" fill="#9a3412">Marks</text><text x="80" y="184" text-anchor="middle" fill="#57534e">roll 1: 85</text>
+      </g>
+      <line x1="132" y1="52" x2="198" y2="100" stroke="#c2410c" stroke-width="1.6" marker-end="url(#dbB)"/>
+      <line x1="132" y1="112" x2="198" y2="112" stroke="#c2410c" stroke-width="1.6" marker-end="url(#dbB)"/>
+      <line x1="132" y1="172" x2="198" y2="124" stroke="#c2410c" stroke-width="1.6" marker-end="url(#dbB)"/>
+      <rect x="202" y="88" width="128" height="48" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="1.8"/>
+      <text x="266" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">JOIN by roll 1</text>
+      <text x="266" y="123" text-anchor="middle" font-size="9" fill="#57534e">= Aman's full details</text>
+      <text x="175" y="220" text-anchor="middle" font-size="9.5" fill="#57534e">Fixed columns, data split across linked tables</text>
+
+      <line x1="350" y1="12" x2="350" y2="225" stroke="#e7e5e4" stroke-width="2"/>
+
+      <g font-size="9.5">
+        <path d="M370,40 h50 l8,10 h92 v120 h-150 z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+        <text x="445" y="68" text-anchor="middle" font-weight="700" fill="#1d4ed8">Aman (roll 1)</text>
+        <text x="445" y="90" text-anchor="middle" fill="#57534e">admission ✓</text><text x="445" y="106" text-anchor="middle" fill="#57534e">fees ✓</text><text x="445" y="122" text-anchor="middle" fill="#57534e">marks ✓</text>
+        <path d="M540,40 h50 l8,10 h92 v120 h-150 z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+        <text x="615" y="68" text-anchor="middle" font-weight="700" fill="#1d4ed8">Riya (roll 2)</text>
+        <text x="615" y="90" text-anchor="middle" fill="#57534e">admission ✓</text><text x="615" y="106" text-anchor="middle" fill="#57534e">fees ✓</text><text x="615" y="122" text-anchor="middle" fill="#57534e">marks ✓</text>
+        <text x="615" y="142" text-anchor="middle" font-weight="700" fill="#15803d">+ sports certificate ★</text>
+      </g>
+      <text x="537" y="200" text-anchor="middle" font-size="9.5" fill="#57534e">Everything about one student in one file;</text>
+      <text x="537" y="215" text-anchor="middle" font-size="9.5" fill="#57534e">files can hold different items</text>
+    </svg>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">Easy Rule to Remember</div>
+    <p><strong>Fixed structure and linked tables → relational.</strong> <strong>Flexible data and very large scale → non-relational.</strong><br>
+    Use the words <strong>"relational" and "non-relational"</strong>. You will also hear them called "SQL" and "NoSQL" databases.</p>
+  </div>
+
+  <div class="sub-title" id="s1-sql">SQL vs MySQL — Not the Same Thing</div>
+  <p><strong>SQL</strong> (Structured Query Language) is the <strong>language</strong> used to talk to a relational database. <strong>MySQL</strong> is a <strong>software</strong> (an RDBMS: Relational Database Management System) that stores data in tables and runs SQL commands.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">You Speak SQL, MySQL Does the Work</div>
+    <svg viewBox="0 0 700 165" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="dbC" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker>
+        <marker id="dbD" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803d"/></marker>
+      </defs>
+      <rect x="15" y="40" width="120" height="58" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+      <text x="75" y="64" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c3aed">You / App</text>
+      <text x="75" y="80" text-anchor="middle" font-size="9" fill="#78716c">writes a query</text>
+      <rect x="290" y="40" width="140" height="58" rx="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="360" y="64" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2410c">MySQL</text>
+      <text x="360" y="80" text-anchor="middle" font-size="9" fill="#78716c">RDBMS software</text>
+      <g>
+        <ellipse cx="600" cy="44" rx="70" ry="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+        <path d="M530,44 v48 a70,12 0 0 0 140,0 v-48" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+        <text x="600" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Database</text>
+        <text x="600" y="88" text-anchor="middle" font-size="9" fill="#78716c">tables on disk</text>
+      </g>
+      <line x1="137" y1="58" x2="286" y2="58" stroke="#c2410c" stroke-width="1.8" marker-end="url(#dbC)"/>
+      <text x="211" y="50" text-anchor="middle" font-size="9" font-family="Consolas, monospace" fill="#c2410c">SELECT * FROM students;</text>
+      <line x1="288" y1="84" x2="139" y2="84" stroke="#15803d" stroke-width="1.8" marker-end="url(#dbD)"/>
+      <text x="211" y="100" text-anchor="middle" font-size="9" fill="#15803d">result rows</text>
+      <line x1="432" y1="70" x2="526" y2="70" stroke="#c2410c" stroke-width="1.8" marker-end="url(#dbC)"/>
+      <text x="479" y="62" text-anchor="middle" font-size="9" fill="#c2410c">reads / writes</text>
+      <g font-size="9.5" fill="#57534e" text-anchor="middle">
+        <text x="75" y="130">Reader</text><text x="211" y="130">SQL = the language</text>
+        <text x="360" y="130">Librarian</text><text x="600" y="130">Library</text>
+      </g>
+      <text x="350" y="155" text-anchor="middle" font-size="9" fill="#a8a29e">Bottom row: the library analogy</text>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th></th><th>SQL</th><th>MySQL</th></tr></thead>
+    <tbody>
+      <tr><td>What it is</td><td>A <strong>language</strong></td><td>A <strong>software</strong> (RDBMS)</td></tr>
+      <tr><td>Job</td><td>Writing queries to create, read, update and delete data</td><td>Storing the data and running the queries</td></tr>
+      <tr><td>Example</td><td><code>SELECT * FROM students;</code></td><td>MySQL Server</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📚</div>
+    <p><strong>Database = the library</strong> where books (data) are kept. <strong>MySQL = the librarian</strong> who stores and finds the books. <strong>SQL = the language</strong> you use to ask the librarian: "Please give me all books by this author."</p>
+  </div>
+
+  <p>Your first SQL commands:</p>
+<div class="cli"><span class="p">mysql&gt;</span> CREATE DATABASE college;
+<span class="p">mysql&gt;</span> USE college;
+<span class="p">mysql&gt;</span> CREATE TABLE students (roll INT PRIMARY KEY, name VARCHAR(50), marks INT);
+<span class="p">mysql&gt;</span> INSERT INTO students VALUES (1, 'Aman', 85);
+<span class="p">mysql&gt;</span> SELECT * FROM students;
+<span class="o">+------+------+-------+
+| roll | name | marks |
++------+------+-------+
+|    1 | Aman |    85 |
++------+------+-------+</span></div>
+
+  <div class="callout note">
+    <div class="callout-title">Common Confusion</div>
+    <p><strong>Microsoft SQL Server</strong> is a database <strong>software</strong>, just like MySQL. The word "SQL" in its name does not make it a language. <strong>SQL itself is only the language.</strong></p>
+  </div>
+
+  <div class="sub-title">Why Not Just Run It Yourself?</div>
+  <p>Almost every application stores data: student records, orders, marks, login details. This data usually lives in a <strong>relational database</strong> such as MySQL, where data is kept in <strong>tables</strong> (rows and columns) and read with <strong>SQL</strong>.</p>
+  <p>You could install MySQL yourself on an EC2 instance. But then <strong>you</strong> must do all of this, forever:</p>
+  <ul class="list">
+    <li>Install the database software and keep applying security patches.</li>
+    <li>Take backups every day and test that they can be restored.</li>
+    <li>Watch the disk so it never fills up.</li>
+    <li>Build a standby copy so the database survives a server failure.</li>
+    <li>Wake up at night when something breaks.</li>
+  </ul>
+
+  <div class="sub-title" id="s1-managed">What Does "Managed Database" Mean?</div>
+  <p>A <strong>managed database</strong> is a database where the <strong>cloud provider runs and maintains the server and the database software</strong>, and you work only on <strong>your data</strong>. "Managed" means the <strong>maintenance responsibility belongs to AWS</strong>.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Who Manages What: MySQL on EC2 vs Amazon RDS</div>
+    <svg viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <text x="200" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="#57534e">MySQL on EC2 (self-managed)</text>
+      <text x="500" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Amazon RDS (managed)</text>
+      <g font-size="10">
+        <rect x="80" y="34" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="52" text-anchor="middle">Tables and data</text>
+        <rect x="80" y="66" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="84" text-anchor="middle">SQL queries, DB users and passwords</text>
+        <rect x="80" y="98" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="116" text-anchor="middle">Who can connect (security group)</text>
+        <rect x="80" y="130" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="148" text-anchor="middle">Backups</text>
+        <rect x="80" y="162" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="180" text-anchor="middle">Standby copy and failover</text>
+        <rect x="80" y="194" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="212" text-anchor="middle">DB software install and updates</text>
+        <rect x="80" y="226" width="240" height="28" rx="4" fill="#fdba74"/><text x="200" y="244" text-anchor="middle">Operating system and patches</text>
+        <rect x="80" y="258" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="200" y="276" text-anchor="middle">Hardware and data centre</text>
+
+        <rect x="380" y="34" width="240" height="28" rx="4" fill="#fdba74"/><text x="500" y="52" text-anchor="middle">Tables and data</text>
+        <rect x="380" y="66" width="240" height="28" rx="4" fill="#fdba74"/><text x="500" y="84" text-anchor="middle">SQL queries, DB users and passwords</text>
+        <rect x="380" y="98" width="240" height="28" rx="4" fill="#fdba74"/><text x="500" y="116" text-anchor="middle">Who can connect (security group)</text>
+        <rect x="380" y="130" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="500" y="148" text-anchor="middle">Backups (automatic)</text>
+        <rect x="380" y="162" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="500" y="180" text-anchor="middle">Standby and failover (if Multi-AZ on)</text>
+        <rect x="380" y="194" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="500" y="212" text-anchor="middle">DB software install and updates</text>
+        <rect x="380" y="226" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="500" y="244" text-anchor="middle">Operating system and patches</text>
+        <rect x="380" y="258" width="240" height="28" rx="4" fill="#bfdbfe"/><text x="500" y="276" text-anchor="middle">Hardware and data centre</text>
+      </g>
+      <rect x="215" y="304" width="14" height="12" fill="#fdba74"/><text x="235" y="314" font-size="10" fill="#57534e">You manage</text>
+      <rect x="355" y="304" width="14" height="12" fill="#bfdbfe"/><text x="375" y="314" font-size="10" fill="#57534e">AWS manages</text>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>AWS handles</th><th>You handle</th></tr></thead>
+    <tbody>
+      <tr><td>Hardware</td><td>Tables and data</td></tr>
+      <tr><td>Operating system and patches</td><td>SQL queries</td></tr>
+      <tr><td>Database software installation and updates</td><td>Database users and passwords</td></tr>
+      <tr><td>Automatic backups</td><td>Who can connect (security group)</td></tr>
+      <tr><td>Failover to the standby (if Multi-AZ is on)</td><td>Choosing instance size, backup retention, Multi-AZ and other settings</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout note">
+    <div class="callout-title">Managed Does Not Mean "Everything Is Automatic"</div>
+    <p>Fixing <strong>slow queries</strong>, designing <strong>good tables</strong> and controlling <strong>who can access the data</strong> are still your job.<br>
+    <strong>Example:</strong> with <strong>MySQL on EC2</strong> (self-managed) you install MySQL, write backup scripts and apply patches yourself. With <strong>Amazon RDS</strong> you only choose the engine, size and settings; AWS takes the backups and applies the patches.</p>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Remember for the Exam 🎯</div>
+    <p>"A <strong>managed database</strong> is a database service in which the <strong>cloud provider handles the infrastructure and routine administration</strong>, while the <strong>customer manages the data and its access</strong>."</p>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🍽️</div>
+    <p><strong>Database on EC2</strong> = cooking at home for a big family function: you buy the gas, cook, serve and wash every plate.<br>
+    <strong>Amazon RDS</strong> = booking a caterer: you choose the menu (your tables and data), and the caterer handles the kitchen, staff, cleaning and backup cook.</p>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Task</th><th>Database on EC2 (you manage)</th><th>Amazon RDS (AWS manages)</th></tr></thead>
+    <tbody>
+      <tr><td>Hardware and OS patches</td><td>You</td><td>AWS</td></tr>
+      <tr><td>Database installation and upgrades</td><td>You</td><td>AWS (you choose when)</td></tr>
+      <tr><td>Daily backups</td><td>You write scripts</td><td>Automatic</td></tr>
+      <tr><td>Standby copy for failures</td><td>You build it</td><td>One setting: Multi-AZ</td></tr>
+      <tr><td>Tables, data, SQL queries, users</td><td>You</td><td>You</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══ 2 ══ -->
+<div class="section" id="s2">
+  <div class="section-num">Part 2 of 9</div>
+  <div class="section-title">What Is Amazon RDS?</div>
+
+  <p><strong>Amazon RDS (Relational Database Service)</strong> is a managed service that makes it easy to create, run and scale relational databases in the AWS cloud. You get a working database in minutes and connect to it like any normal database, but AWS handles the routine admin work.</p>
+
+  <div class="sub-title">Database Engines Supported</div>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="sc-title">Open source</div><div class="sc-val">MySQL, PostgreSQL, MariaDB</div></div>
+    <div class="summary-card"><div class="sc-title">Commercial</div><div class="sc-val">Oracle, Microsoft SQL Server, IBM Db2</div></div>
+    <div class="summary-card"><div class="sc-title">AWS-built</div><div class="sc-val">Amazon Aurora (MySQL- and PostgreSQL-compatible)</div></div>
+    <div class="summary-card"><div class="sc-title">Most common in labs</div><div class="sc-val">MySQL: free, popular, easy to learn</div></div>
+  </div>
+
+  <div class="sub-title">Key Benefits</div>
+  <ul class="list">
+    <li><strong>Easy setup:</strong> a database ready in a few clicks.</li>
+    <li><strong>Automatic backups</strong> and point-in-time restore.</li>
+    <li><strong>High availability</strong> with Multi-AZ (Part 4).</li>
+    <li><strong>Read scaling</strong> with read replicas (Part 5).</li>
+    <li><strong>Security:</strong> runs inside your VPC, encryption with KMS, security groups.</li>
+    <li><strong>Monitoring</strong> with Amazon CloudWatch, which you already know.</li>
+    <li><strong>Pay as you go:</strong> pay per hour for the instance and per GB for storage.</li>
+  </ul>
+
+  <div class="callout note">
+    <div class="callout-title">What RDS Does NOT Give You</div>
+    <p>You <strong>cannot log in to the server (no SSH)</strong> behind an RDS database. AWS manages the operating system. You only connect to the <strong>database</strong> itself, using a client such as the <code>mysql</code> command or MySQL Workbench.</p>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">Which task is still the customer's responsibility when using Amazon RDS?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Applying operating system patches on the database server</div>
+      <div class="qq-opt">B. Replacing a failed disk inside the AWS data centre</div>
+      <div class="qq-opt">C. Designing the tables and writing the SQL queries</div>
+      <div class="qq-opt">D. Installing a new minor version of the MySQL software</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — AWS patches the OS, replaces hardware and installs engine updates (you only choose the maintenance window). Your data design, tables and queries are still your job.</div>
+  </div>
+</div>
+
+<!-- ══ 3 ══ -->
+<div class="section" id="s3">
+  <div class="section-num">Part 3 of 9</div>
+  <div class="section-title">Building Blocks of an RDS Database</div>
+
+  <div style="margin: 16px 0;">
+    <div class="record-row"><div class="rec-name">Instance</div><div>
+      <div class="rec-desc"><strong>DB instance</strong> — the database server that AWS runs for you. You choose an <strong>instance class</strong> (size), for example <code>db.t3.micro</code> or <code>db.t4g.micro</code> for labs.</div>
+      <div class="rec-ex">Like EC2 instance types: more vCPU and memory = faster, and more expensive.</div></div></div>
+    <div class="record-row"><div class="rec-name">Storage</div><div>
+      <div class="rec-desc"><strong>Storage</strong> — EBS-based disk for the data: General Purpose SSD (gp2/gp3) or Provisioned IOPS SSD (io1/io2). <strong>Storage autoscaling</strong> can grow it automatically when it fills up.</div>
+      <div class="rec-ex">20 GB is enough for a lab.</div></div></div>
+    <div class="record-row"><div class="rec-name">Endpoint</div><div>
+      <div class="rec-desc"><strong>Endpoint</strong> — the DNS name your application uses to connect, plus the port (MySQL 3306, PostgreSQL 5432).</div>
+      <div class="rec-ex">college-db.abc123xyz.ap-south-1.rds.amazonaws.com : 3306</div></div></div>
+    <div class="record-row"><div class="rec-name">Subnet grp</div><div>
+      <div class="rec-desc"><strong>DB subnet group</strong> — the list of VPC subnets (in at least <strong>two Availability Zones</strong>) where RDS may place the database. Usually <strong>private</strong> subnets.</div>
+      <div class="rec-ex">Links RDS to the VPC you studied earlier.</div></div></div>
+    <div class="record-row"><div class="rec-name">Security grp</div><div>
+      <div class="rec-desc"><strong>Security group</strong> — the firewall. Allow port 3306 only from the application's security group, never from the whole internet.</div>
+      <div class="rec-ex">Inbound: MySQL/Aurora 3306 → source: web-server-sg</div></div></div>
+    <div class="record-row"><div class="rec-name">Param grp</div><div>
+      <div class="rec-desc"><strong>Parameter group</strong> — database settings (like a config file), such as maximum connections or time zone.</div>
+      <div class="rec-ex">Default group is fine for beginners.</div></div></div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Typical Setup: Web Server in Public Subnet, RDS in Private Subnet</div>
+    <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="r1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <circle cx="45" cy="115" r="32" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="45" y="111" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">Users</text>
+      <text x="45" y="125" text-anchor="middle" font-size="9" fill="#78716c">internet</text>
+      <rect x="105" y="20" width="585" height="190" rx="12" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="8,4"/>
+      <text x="397" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">VPC 10.0.0.0/16</text>
+      <rect x="125" y="55" width="200" height="140" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+      <text x="225" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">Public subnet</text>
+      <rect x="155" y="90" width="140" height="56" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+      <text x="225" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">EC2 web server</text>
+      <text x="225" y="130" text-anchor="middle" font-size="8.5" fill="#78716c">sg: web-sg (port 80)</text>
+      <rect x="400" y="55" width="270" height="140" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+      <text x="535" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">Private subnets (DB subnet group)</text>
+      <rect x="430" y="90" width="210" height="56" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="1.8"/>
+      <text x="535" y="112" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">Amazon RDS (MySQL)</text>
+      <text x="535" y="128" text-anchor="middle" font-size="8.5" fill="#78716c">sg: db-sg allows 3306 only from web-sg</text>
+      <text x="535" y="178" text-anchor="middle" font-size="8.5" fill="#78716c">No public access. Not reachable from the internet.</text>
+      <line x1="78" y1="115" x2="152" y2="115" stroke="#c2410c" stroke-width="1.8" marker-end="url(#r1)"/>
+      <text x="91" y="108" text-anchor="middle" font-size="8.5" fill="#c2410c">HTTP</text>
+      <line x1="296" y1="118" x2="427" y2="118" stroke="#c2410c" stroke-width="1.8" marker-end="url(#r1)"/>
+      <text x="362" y="111" text-anchor="middle" font-size="8.5" fill="#c2410c">SQL on 3306</text>
+    </svg>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 4 ══ -->
+<div class="section" id="s4">
+  <div class="section-num">Part 4 of 9</div>
+  <div class="section-title">Multi-AZ — Surviving a Failure</div>
+
+  <p>With <strong>Multi-AZ</strong> turned on, RDS keeps a <strong>standby copy</strong> of your database in a <strong>different Availability Zone</strong>. Every write to the main (primary) database is copied to the standby <strong>synchronously</strong>, so the standby is always up to date.</p>
+
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">The primary database fails</div><div class="step-desc">For example, the AZ has a power problem, or the server's hardware fails.</div></div></div>
+    <div class="step-line"></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">RDS automatically fails over</div><div class="step-desc">The standby becomes the new primary, usually within one or two minutes.</div></div></div>
+    <div class="step-line"></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">The endpoint stays the same</div><div class="step-desc">The DNS name now points to the new primary. The application reconnects with no code change.</div></div></div>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🏏</div>
+    <p>Multi-AZ is like a cricket team's <strong>12th player sitting ready on the bench</strong>, already padded up. If a player gets injured, the substitute walks in immediately and the match continues.</p>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Remember for the Exam</div>
+    <p>Multi-AZ is for <strong>high availability (disaster safety)</strong>, not for speed. In a classic Multi-AZ setup, you <strong>cannot read from the standby</strong>; it only waits to take over. To make reads faster, use read replicas.</p>
+  </div>
+</div>
+
+<!-- ══ 5 ══ -->
+<div class="section" id="s5">
+  <div class="section-num">Part 5 of 9</div>
+  <div class="section-title">Read Replicas — Making Reads Faster</div>
+
+  <p>A <strong>read replica</strong> is a <strong>read-only copy</strong> of your database. RDS copies changes to it <strong>asynchronously</strong> (a few seconds behind). Your application can send <strong>SELECT</strong> (read) queries to the replicas, so the main database has more time for writes.</p>
+
+  <div class="callout note">
+    <div class="callout-title">The Problem</div>
+    <p>Results are out. <strong>10,000 students</strong> are reading their marks, and at the same moment a teacher is updating marks. <strong>One database carries all the load</strong> and becomes slow for everyone.</p>
+  </div>
+  <p><strong>The solution:</strong> add a <strong>read replica</strong>, a read-only copy of the main database, and send the reading work to it.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Writes Go to the Primary, Reads Come from the Replica</div>
+    <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="rpW" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker>
+        <marker id="rpR" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8"/></marker>
+        <marker id="rpC" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#78716c"/></marker>
+      </defs>
+      <rect x="20" y="82" width="150" height="66" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="95" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Application</text>
+      <text x="95" y="125" text-anchor="middle" font-size="9" fill="#78716c">results website</text>
+
+      <ellipse cx="560" cy="34" rx="95" ry="11" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
+      <path d="M465,34 v46 a95,11 0 0 0 190,0 v-46" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
+      <text x="560" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">Primary DB</text>
+      <text x="560" y="78" text-anchor="middle" font-size="9" fill="#78716c">reads + writes</text>
+
+      <ellipse cx="560" cy="150" rx="95" ry="11" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+      <path d="M465,150 v46 a95,11 0 0 0 190,0 v-46" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+      <text x="560" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Read Replica</text>
+      <text x="560" y="194" text-anchor="middle" font-size="9" fill="#78716c">read-only, own endpoint</text>
+
+      <path d="M172,95 C300,60 380,55 461,55" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#rpW)"/>
+      <text x="290" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">① WRITE: INSERT, UPDATE, DELETE</text>
+      <path d="M461,175 C380,175 300,170 174,135" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#rpR)"/>
+      <text x="300" y="188" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">③ READ: SELECT</text>
+      <line x1="560" y1="92" x2="560" y2="135" stroke="#78716c" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#rpC)"/>
+      <text x="550" y="117" text-anchor="end" font-size="9" fill="#57534e">② changes copied (a little later)</text>
+    </svg>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Writes go to the primary</div><div class="step-desc">The teacher's UPDATE of marks is sent to the primary database.</div></div></div>
+    <div class="step-line"></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">The primary copies changes to the replica</div><div class="step-desc">RDS copies every change to the replica, a moment later.</div></div></div>
+    <div class="step-line"></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Reads come from the replica</div><div class="step-desc">Students' SELECT queries are answered by the replica.</div></div></div>
+    <div class="step-line"></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">The primary's load drops</div><div class="step-desc">The primary only handles writes, so the whole application becomes faster.</div></div></div>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📚</div>
+    <p>The teacher keeps the <strong>original marks register</strong> (primary) and pins a <strong>photocopy on the notice board</strong> (read replica). Hundreds of students read the photocopy, while the teacher keeps writing in the original without being disturbed.</p>
+  </div>
+
+  <div class="sub-title">Three Things You Must Know About Read Replicas</div>
+  <div style="margin: 16px 0;">
+    <div class="record-row"><div class="rec-name">Endpoint</div><div><div class="rec-desc"><strong>The replica has its own endpoint.</strong> RDS does not send reads to it automatically. The application must use the <strong>replica endpoint</strong> for SELECT queries.</div></div></div>
+    <div class="record-row"><div class="rec-name">Lag</div><div><div class="rec-desc"><strong>Replica lag:</strong> copying is <strong>asynchronous</strong>, so a mark that was just updated may show the <strong>old value for a few seconds</strong> on the replica.</div></div></div>
+    <div class="record-row"><div class="rec-name">Promote</div><div><div class="rec-desc"><strong>Promote:</strong> a replica can be turned into a <strong>separate, independent database</strong>, which then accepts writes.</div></div></div>
+  </div>
+
+<div class="cli"><span class="c"># Create a read replica of college-db</span>
+<span class="p">$</span> aws rds create-db-instance-read-replica \
+      --db-instance-identifier college-db-replica \
+      --source-db-instance-identifier college-db
+<span class="w">Automated backups must be turned on for the source database.</span></div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Multi-AZ vs Read Replicas</div>
+    <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="r2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803d"/></marker>
+        <marker id="r3" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8"/></marker>
+      </defs>
+      <rect x="260" y="20" width="180" height="56" rx="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="350" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">Primary DB (AZ-a)</text>
+      <text x="350" y="60" text-anchor="middle" font-size="9" fill="#78716c">reads + writes</text>
+      <rect x="20" y="140" width="190" height="62" rx="9" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6" stroke-dasharray="5,3"/>
+      <text x="115" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">Standby (AZ-b)</text>
+      <text x="115" y="180" text-anchor="middle" font-size="9" fill="#78716c">Multi-AZ: no reads, takes over</text>
+      <text x="115" y="193" text-anchor="middle" font-size="9" fill="#78716c">on failure</text>
+      <rect x="290" y="140" width="180" height="62" rx="9" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="380" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Read replica 1</text>
+      <text x="380" y="180" text-anchor="middle" font-size="9" fill="#78716c">read-only queries</text>
+      <rect x="500" y="140" width="180" height="62" rx="9" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="590" y="164" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Read replica 2</text>
+      <text x="590" y="180" text-anchor="middle" font-size="9" fill="#78716c">can be in another region</text>
+      <line x1="300" y1="78" x2="140" y2="137" stroke="#15803d" stroke-width="1.8" marker-end="url(#r2)"/>
+      <text x="190" y="100" font-size="9" fill="#15803d">synchronous copy</text>
+      <line x1="360" y1="78" x2="378" y2="137" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#r3)"/>
+      <line x1="410" y1="78" x2="575" y2="137" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#r3)"/>
+      <text x="520" y="100" font-size="9" fill="#1d4ed8">asynchronous copy</text>
+    </svg>
+  </div>
+
+  <div class="table-wrap">
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Multi-AZ standby</th><th>Read replica</th><th>Simple meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Main purpose</td><td><strong>High availability</strong> (survive failures)</td><td><strong>Performance</strong> (more reads)</td><td>Standby protects against downtime; replica reduces load</td></tr>
+      <tr><td>Copy type</td><td>Synchronous (always up to date)</td><td>Asynchronous (slightly behind)</td><td>Standby is never behind; replica can be a few seconds behind</td></tr>
+      <tr><td>Can the app read from it?</td><td>No</td><td>Yes, read-only</td><td>Standby waits silently; replica answers SELECT queries</td></tr>
+      <tr><td>Automatic failover</td><td>Yes</td><td>No, but you can <strong>promote</strong> a replica manually</td><td>Standby becomes primary automatically; replica must be promoted by you</td></tr>
+      <tr><td>Endpoint</td><td>Stays the same (DNS points to the new primary)</td><td>Separate endpoint</td><td>App address does not change on failover; app must use the replica endpoint for reads</td></tr>
+      <tr><td>Location</td><td>Another AZ, same region</td><td>Same AZ, another AZ or another region</td><td>A replica can be placed near users in another region</td></tr>
+      <tr><td>How many</td><td>One standby</td><td>Several (up to 15 for MySQL, MariaDB and PostgreSQL)</td><td>Add more replicas when read load grows</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Synchronous (Multi-AZ) vs Asynchronous (Read Replica)</div>
+    <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="sq" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1c1917"/></marker>
+        <marker id="sqG" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803d"/></marker>
+        <marker id="sqB" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8"/></marker>
+      </defs>
+      <text x="170" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Synchronous: Multi-AZ</text>
+      <text x="530" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Asynchronous: Read replica</text>
+      <g font-size="9.5" font-weight="700" text-anchor="middle">
+        <rect x="20" y="26" width="76" height="24" rx="5" fill="#f5f3ff" stroke="#7c3aed"/><text x="58" y="42" fill="#7c3aed">App</text>
+        <rect x="132" y="26" width="76" height="24" rx="5" fill="#fff7ed" stroke="#c2410c"/><text x="170" y="42" fill="#c2410c">Primary</text>
+        <rect x="244" y="26" width="76" height="24" rx="5" fill="#f0fdf4" stroke="#15803d"/><text x="282" y="42" fill="#15803d">Standby</text>
+        <rect x="380" y="26" width="76" height="24" rx="5" fill="#f5f3ff" stroke="#7c3aed"/><text x="418" y="42" fill="#7c3aed">App</text>
+        <rect x="492" y="26" width="76" height="24" rx="5" fill="#fff7ed" stroke="#c2410c"/><text x="530" y="42" fill="#c2410c">Primary</text>
+        <rect x="604" y="26" width="76" height="24" rx="5" fill="#eff6ff" stroke="#1d4ed8"/><text x="642" y="42" fill="#1d4ed8">Replica</text>
+      </g>
+      <g stroke="#d6d3d1" stroke-dasharray="3,3">
+        <line x1="58" y1="50" x2="58" y2="195"/><line x1="170" y1="50" x2="170" y2="195"/><line x1="282" y1="50" x2="282" y2="195"/>
+        <line x1="418" y1="50" x2="418" y2="195"/><line x1="530" y1="50" x2="530" y2="195"/><line x1="642" y1="50" x2="642" y2="195"/>
+      </g>
+      <g font-size="9">
+        <line x1="60" y1="78" x2="166" y2="78" stroke="#1c1917" stroke-width="1.6" marker-end="url(#sq)"/><text x="113" y="72" text-anchor="middle">1. write</text>
+        <line x1="172" y1="108" x2="278" y2="108" stroke="#15803d" stroke-width="1.6" marker-end="url(#sqG)"/><text x="226" y="102" text-anchor="middle" fill="#15803d">2. copy</text>
+        <line x1="280" y1="138" x2="174" y2="138" stroke="#15803d" stroke-width="1.6" marker-end="url(#sqG)"/><text x="226" y="132" text-anchor="middle" fill="#15803d">3. saved ✓</text>
+        <line x1="168" y1="168" x2="62" y2="168" stroke="#1c1917" stroke-width="1.6" marker-end="url(#sq)"/><text x="113" y="162" text-anchor="middle">4. "done"</text>
+
+        <line x1="420" y1="78" x2="526" y2="78" stroke="#1c1917" stroke-width="1.6" marker-end="url(#sq)"/><text x="473" y="72" text-anchor="middle">1. write</text>
+        <line x1="528" y1="108" x2="422" y2="108" stroke="#1c1917" stroke-width="1.6" marker-end="url(#sq)"/><text x="473" y="102" text-anchor="middle">2. "done"</text>
+        <line x1="532" y1="150" x2="638" y2="150" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#sqB)"/><text x="586" y="144" text-anchor="middle" fill="#1d4ed8">3. copy later</text>
+      </g>
+      <text x="170" y="218" text-anchor="middle" font-size="9.5" fill="#57534e">"Done" only after the standby has saved it</text>
+      <text x="170" y="232" text-anchor="middle" font-size="9.5" fill="#15803d" font-weight="600">Standby is always up to date</text>
+      <text x="530" y="218" text-anchor="middle" font-size="9.5" fill="#57534e">"Done" first, copy sent afterwards</text>
+      <text x="530" y="232" text-anchor="middle" font-size="9.5" fill="#1d4ed8" font-weight="600">Replica can be a few seconds behind (lag)</text>
+    </svg>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">Synchronous vs Asynchronous</div>
+    <p><strong>Synchronous</strong> (Multi-AZ): a write is "done" only after it is saved on the <strong>standby too</strong>, so the standby is always up to date.<br>
+    <strong>Asynchronous</strong> (read replica): the primary confirms the write <strong>immediately</strong> and the replica gets the copy <strong>later</strong>, so it can be slightly behind.</p>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🏏</div>
+    <p><strong>Multi-AZ standby</strong> = the <strong>12th player</strong> who enters the match only when someone is injured.<br>
+    <strong>Read replica</strong> = an <strong>extra ticket counter</strong> working at the same time to split the crowd.</p>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Remember for the Exam 🎯</div>
+    <p>Question says <strong>"failure / downtime / AZ goes down"</strong> → <strong>Multi-AZ</strong>.<br>
+    Question says <strong>"slow reads / heavy traffic / reporting"</strong> → <strong>Read replica</strong>.</p>
+  </div>
+
+  <p style="font-size:0.85rem">Note: this table describes the classic Multi-AZ setup with <strong>one standby</strong>. RDS also offers a <strong>Multi-AZ DB cluster</strong> option with <strong>two readable standbys</strong>.</p>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">A results website gets thousands of students reading marks at the same time, and the database becomes slow. Which RDS feature helps most?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Read replicas, so the SELECT queries are shared</div>
+      <div class="qq-opt">B. Multi-AZ, because the standby also answers SELECT queries</div>
+      <div class="qq-opt">C. A longer automated backup retention period</div>
+      <div class="qq-opt">D. A new parameter group with a different time zone</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — Viewing marks is reading, so read replicas share that load. A classic Multi-AZ standby does not serve reads; it only waits to take over after a failure.</div>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 3</div>
+    <div class="qq-text">A teacher updates a student's marks. Which database receives this UPDATE query?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. The read replica that is closest to the teacher</div>
+      <div class="qq-opt">B. Whichever read replica is least busy at that moment</div>
+      <div class="qq-opt">C. The most recent manual snapshot of the database</div>
+      <div class="qq-opt">D. The primary database instance</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — Writes (INSERT, UPDATE, DELETE) always go to the primary. Read replicas are read-only, and snapshots are backups, not live databases.</div>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 4</div>
+    <div class="qq-text">The teacher changed Aman's marks from 85 to 90, but Aman saw 85 on the results page at that same second. The results page reads from a replica. Why?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. The UPDATE failed and was rolled back by the primary</div>
+      <div class="qq-opt">B. Multi-AZ failed over, so the old standby answered</div>
+      <div class="qq-opt">C. Replica lag: the replica gets changes a bit later</div>
+      <div class="qq-opt">D. The page was loaded from yesterday's automated backup</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — Copying to a read replica is asynchronous, so it can be a few seconds behind. After a moment the replica also shows 90.</div>
+  </div>
+</div>
+
+<!-- ══ 6 ══ -->
+<div class="section" id="s6">
+  <div class="section-num">Part 6 of 9</div>
+  <div class="section-title">Backups and Restore</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Automated backups</th><th>Manual snapshots</th></tr></thead>
+    <tbody>
+      <tr><td>Who starts it</td><td>RDS, every day, automatically</td><td>You, whenever you want</td></tr>
+      <tr><td>How long it is kept</td><td>Retention period: 1 to 35 days (0 turns it off)</td><td>Until you delete it</td></tr>
+      <tr><td>Point-in-time restore</td><td>Yes: restore to any second in the retention period (up to about the last 5 minutes)</td><td>No: only to the moment the snapshot was taken</td></tr>
+      <tr><td>Typical use</td><td>"Someone deleted a table at 10:42, restore to 10:41"</td><td>"Keep a copy before a big upgrade"</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout note">
+    <div class="callout-title">Restore Creates a NEW Database</div>
+    <p>Restoring a backup or snapshot always creates a <strong>new DB instance with a new endpoint</strong>. It never overwrites the existing one. You then point your application to the new endpoint.</p>
+  </div>
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📱</div>
+    <p>Automated backups are like your phone's <strong>automatic daily cloud backup</strong>. A manual snapshot is like taking a <strong>full backup yourself before a phone factory reset</strong>.</p>
+  </div>
+</div>
+
+<!-- ══ 7 ══ -->
+<div class="section" id="s7">
+  <div class="section-num">Part 7 of 9</div>
+  <div class="section-title">Security of an RDS Database</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Layer</th><th>How RDS protects it</th></tr></thead>
+    <tbody>
+      <tr><td>Network</td><td>Place the database in <strong>private subnets</strong> of your VPC and set <strong>Public access = No</strong>.</td></tr>
+      <tr><td>Firewall</td><td><strong>Security group</strong> allows the DB port (3306) only from the application servers' security group.</td></tr>
+      <tr><td>Encryption at rest</td><td>Turn on encryption with <strong>AWS KMS</strong> when you create the database (it cannot simply be switched on later).</td></tr>
+      <tr><td>Encryption in transit</td><td>Connect using <strong>SSL/TLS</strong>.</td></tr>
+      <tr><td>Passwords</td><td>A master username and password, which can be stored and rotated in <strong>AWS Secrets Manager</strong>.</td></tr>
+      <tr><td>Who can manage it</td><td><strong>IAM</strong> policies control who can create, change or delete RDS databases.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Monitoring</div>
+  <ul class="list">
+    <li><strong>Amazon CloudWatch:</strong> CPU, free storage space, connections, read/write latency, with alarms.</li>
+    <li><strong>Performance Insights:</strong> shows which SQL queries are slowing the database down.</li>
+    <li><strong>Events:</strong> notifications for failover, backup or maintenance, which can be sent through Amazon SNS.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 5</div>
+    <div class="qq-text">Which security group rule is correct for a MySQL RDS database used by a web server?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Allow port 3306 only from the web server's security group</div>
+      <div class="qq-opt">B. Allow port 3306 from 0.0.0.0/0 so every app can connect</div>
+      <div class="qq-opt">C. Allow port 22 from anywhere so admins can log in to RDS</div>
+      <div class="qq-opt">D. Allow port 443 from the internet so the database uses HTTPS</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — Only the application should reach the database. 0.0.0.0/0 exposes it to the internet, RDS does not allow SSH logins, and MySQL does not listen on 443.</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 8 ══ -->
+<div class="section" id="s8">
+  <div class="section-num">Part 8 of 9</div>
+  <div class="section-title">Amazon Aurora</div>
+
+  <p><strong>Amazon Aurora</strong> is a relational database engine <strong>built by AWS for the cloud</strong>. It is <strong>compatible with MySQL and PostgreSQL</strong>, so the same applications and tools work with it, but its storage layer was redesigned for speed and availability. Aurora is part of the RDS family and is managed the same way.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Aurora: One Shared Storage Volume, 6 Copies Across 3 AZs</div>
+    <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <rect x="40" y="20" width="160" height="54" rx="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="120" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c2410c">Writer (primary)</text>
+      <text x="120" y="59" text-anchor="middle" font-size="9" fill="#78716c">cluster endpoint</text>
+      <rect x="270" y="20" width="160" height="54" rx="9" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="350" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Aurora Replica</text>
+      <text x="350" y="59" text-anchor="middle" font-size="9" fill="#78716c">reader endpoint</text>
+      <rect x="500" y="20" width="160" height="54" rx="9" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+      <text x="580" y="43" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Aurora Replica</text>
+      <text x="580" y="59" text-anchor="middle" font-size="9" fill="#78716c">reader endpoint</text>
+      <rect x="20" y="105" width="660" height="105" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+      <text x="350" y="125" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c3aed">Shared cluster storage volume (grows automatically)</text>
+      <g font-size="9" font-weight="600" fill="#57534e">
+        <rect x="45" y="140" width="190" height="56" rx="8" fill="#ffffff" stroke="#a8a29e"/>
+        <text x="140" y="160" text-anchor="middle">AZ-a</text>
+        <rect x="255" y="140" width="190" height="56" rx="8" fill="#ffffff" stroke="#a8a29e"/>
+        <text x="350" y="160" text-anchor="middle">AZ-b</text>
+        <rect x="465" y="140" width="190" height="56" rx="8" fill="#ffffff" stroke="#a8a29e"/>
+        <text x="560" y="160" text-anchor="middle">AZ-c</text>
+      </g>
+      <g fill="#c4b5fd">
+        <rect x="80" y="170" width="45" height="16" rx="3"/><rect x="155" y="170" width="45" height="16" rx="3"/>
+        <rect x="290" y="170" width="45" height="16" rx="3"/><rect x="365" y="170" width="45" height="16" rx="3"/>
+        <rect x="500" y="170" width="45" height="16" rx="3"/><rect x="575" y="170" width="45" height="16" rx="3"/>
+      </g>
+      <g font-size="8" fill="#5b21b6" text-anchor="middle">
+        <text x="102" y="182">copy 1</text><text x="177" y="182">copy 2</text>
+        <text x="312" y="182">copy 3</text><text x="387" y="182">copy 4</text>
+        <text x="522" y="182">copy 5</text><text x="597" y="182">copy 6</text>
+      </g>
+      <g stroke="#a8a29e" stroke-width="1.4"><line x1="120" y1="75" x2="120" y2="104"/><line x1="350" y1="75" x2="350" y2="104"/><line x1="580" y1="75" x2="580" y2="104"/></g>
+    </svg>
+  </div>
+
+  <div class="sub-title">Key Features of Aurora</div>
+  <ul class="list">
+    <li><strong>Faster:</strong> AWS states up to 5× the throughput of standard MySQL and 3× that of standard PostgreSQL.</li>
+    <li><strong>Self-healing storage:</strong> 6 copies of the data across 3 Availability Zones; storage grows automatically (up to 128 TiB).</li>
+    <li><strong>Up to 15 Aurora Replicas</strong> sharing the same storage, so replicas are only milliseconds behind.</li>
+    <li><strong>Fast failover:</strong> a replica is promoted automatically, usually in under 30 seconds.</li>
+    <li><strong>Endpoints:</strong> a <strong>cluster (writer) endpoint</strong> for writes and a <strong>reader endpoint</strong> that spreads reads across replicas.</li>
+    <li><strong>Aurora Serverless:</strong> capacity scales up and down automatically with the load.</li>
+    <li><strong>Aurora Global Database:</strong> one database spread across multiple AWS regions.</li>
+  </ul>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Amazon RDS (MySQL / PostgreSQL)</th><th>Amazon Aurora</th></tr></thead>
+    <tbody>
+      <tr><td>Built by</td><td>Open-source engine managed by AWS</td><td>AWS, designed for the cloud</td></tr>
+      <tr><td>Storage</td><td>You choose a size; can autoscale</td><td>Shared volume, grows automatically, 6 copies in 3 AZs</td></tr>
+      <tr><td>Replicas</td><td>Up to 15 read replicas (copied over the network)</td><td>Up to 15 Aurora Replicas (share the same storage)</td></tr>
+      <tr><td>Failover</td><td>About 1–2 minutes (Multi-AZ)</td><td>Usually under 30 seconds</td></tr>
+      <tr><td>Cost</td><td>Lower, good for small apps and labs</td><td>Higher, good for large, busy production apps</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.85rem">Performance and timing figures are AWS's published values and can change. <span class="verify">verify on AWS docs</span></p>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 6</div>
+    <div class="qq-text">What does "Amazon Aurora is MySQL-compatible" mean?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Aurora is the MySQL software installed on an EC2 instance by AWS</div>
+      <div class="qq-opt">B. Aurora can store only the backups taken from MySQL databases</div>
+      <div class="qq-opt">C. Aurora is a NoSQL database that can import MySQL tables</div>
+      <div class="qq-opt">D. MySQL apps can work with Aurora with little or no change</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — Aurora understands the MySQL (or PostgreSQL) protocol, so existing apps and tools work, but its engine and storage are AWS's own design. It is relational, not NoSQL.</div>
+  </div>
+</div>
+
+<!-- ══ 9 ══ -->
+<div class="section" id="s9">
+  <div class="section-num">Part 9 of 9</div>
+  <div class="section-title">AWS CLI, Summary &amp; Exam Points</div>
+
+  <div class="sub-title">Create and Connect (preview of tomorrow's lab)</div>
+<div class="cli"><span class="c"># Create a small MySQL database (password stored in Secrets Manager)</span>
+<span class="p">$</span> aws rds create-db-instance --db-instance-identifier college-db \
+      --engine mysql --db-instance-class db.t3.micro --allocated-storage 20 \
+      --master-username admin --manage-master-user-password --no-publicly-accessible
+
+<span class="c"># Find the endpoint</span>
+<span class="p">$</span> aws rds describe-db-instances --db-instance-identifier college-db \
+      --query "DBInstances[0].Endpoint.Address" --output text
+<span class="o">college-db.abc123xyz.ap-south-1.rds.amazonaws.com</span>
+
+<span class="c"># From an EC2 instance in the same VPC</span>
+<span class="p">$</span> mysql -h college-db.abc123xyz.ap-south-1.rds.amazonaws.com -u admin -p
+<span class="o">mysql&gt; CREATE DATABASE college;
+mysql&gt; SHOW DATABASES;</span></div>
+  <div class="callout note">
+    <div class="callout-title">Cost Reminder</div>
+    <p>Small classes such as db.t3.micro / db.t4g.micro are usually free-tier eligible for new accounts, but rules differ by account. Check your account's free plan, and <strong>delete the database after the lab</strong> (choose whether to keep a final snapshot).<span class="verify">verify on AWS pricing</span></p>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Topic</th><th>Key point</th></tr></thead>
+    <tbody>
+      <tr><td>Database</td><td>Organised place to save, search, update and delete data</td></tr>
+      <tr><td>Relational vs non-relational</td><td>Relational = fixed tables linked by a common column (RDS, Aurora); non-relational = flexible key-value/document data (DynamoDB)</td></tr>
+      <tr><td>SQL vs MySQL</td><td>SQL is the language; MySQL is the database software (RDBMS) that runs it</td></tr>
+      <tr><td>Managed database</td><td>Provider handles infrastructure and routine admin; you manage data and access</td></tr>
+      <tr><td>Amazon RDS</td><td>Managed relational database; AWS handles OS, patching, backups, failover</td></tr>
+      <tr><td>Engines</td><td>MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2, Aurora</td></tr>
+      <tr><td>Endpoint</td><td>DNS name + port used to connect (MySQL 3306)</td></tr>
+      <tr><td>DB subnet group</td><td>Private subnets in at least 2 AZs</td></tr>
+      <tr><td>Multi-AZ</td><td>Synchronous standby in another AZ; automatic failover; for availability</td></tr>
+      <tr><td>Read replica</td><td>Asynchronous read-only copy; for read performance; can be promoted</td></tr>
+      <tr><td>Replica endpoint</td><td>Each replica has its own endpoint; the app must send SELECT queries to it</td></tr>
+      <tr><td>Replica lag</td><td>Replica can be a few seconds behind because copying is asynchronous</td></tr>
+      <tr><td>Automated backups</td><td>1–35 days; point-in-time restore</td></tr>
+      <tr><td>Snapshots</td><td>Manual; kept until deleted</td></tr>
+      <tr><td>Restore</td><td>Always creates a new DB instance</td></tr>
+      <tr><td>Security</td><td>Private subnet, security group, KMS encryption, SSL, Secrets Manager</td></tr>
+      <tr><td>Aurora</td><td>AWS-built, MySQL/PostgreSQL-compatible, 6 copies in 3 AZs, 15 replicas, fast failover</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Exam Points</div>
+  <ul class="list">
+    <li>Need <strong>high availability</strong> for a database → <strong>Multi-AZ</strong>.</li>
+    <li>Need <strong>more read performance</strong> → <strong>read replicas</strong>.</li>
+    <li>Restore to a <strong>specific minute</strong> → <strong>point-in-time restore</strong> from automated backups.</li>
+    <li>Keep a backup <strong>for ever</strong> → <strong>manual snapshot</strong>.</li>
+    <li>Cannot SSH into RDS: it is a <strong>managed service</strong>.</li>
+    <li>MySQL- or PostgreSQL-compatible with the <strong>highest performance and availability</strong> → <strong>Aurora</strong>.</li>
+    <li>Database should not be reachable from the internet → <strong>private subnet + Public access No + security group</strong>.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">An online shop needs its order database to keep running even if a whole Availability Zone fails, and it also wants product pages (reads) to load faster. What should it enable?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Multi-AZ only, because the standby also serves the product-page reads</div>
+      <div class="qq-opt">B. Read replicas only, because a replica takes over automatically on failure</div>
+      <div class="qq-opt">C. Multi-AZ for availability, and read replicas for read performance</div>
+      <div class="qq-opt">D. A larger instance class plus a manual snapshot every night</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — Multi-AZ protects against the AZ failure but does not serve reads; read replicas speed up reads but do not fail over automatically. The shop needs both.</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

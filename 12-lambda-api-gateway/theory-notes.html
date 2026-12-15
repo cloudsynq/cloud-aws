@@ -1,0 +1,471 @@
+<title>AWS Lambda and API Gateway</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+
+
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Serverless · Theory Notes</div>
+  <div class="doc-title">AWS Lambda &amp; Amazon API Gateway</div>
+  <div class="doc-sub">Serverless Computing · Functions · Triggers · Pricing · API Gateway · Execution Role · Logs · Cloud Computing 1st Semester</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#s1">1. What Is Serverless?</a>
+  <a class="toc-link" href="#s2">2. AWS Lambda</a>
+  <a class="toc-link" href="#s3">3. Triggers</a>
+  <a class="toc-link" href="#s4">4. Pricing &amp; Limits</a>
+  <a class="toc-link" href="#s5">5. API Gateway</a>
+  <a class="toc-link" href="#s6">6. Role &amp; Logs</a>
+  <a class="toc-link" href="#s7">7. Summary &amp; Exam</a>
+</div>
+
+<!-- ══ 1 ══ -->
+<div class="section" id="s1">
+  <div class="section-num">Part 1 of 7</div>
+  <div class="section-title">What Is Serverless Computing?</div>
+
+  <p>With EC2 we rent a server that runs <strong>24 hours a day</strong>, even when nobody is using it, and we still patch it and pay for every hour. Many small jobs do not need that. For example: "send a welcome email when a student registers" runs for one second, a few times a day.</p>
+  <p><strong>Serverless</strong> means <strong>you write only the code</strong>; AWS runs it <strong>only when needed</strong>, scales it automatically and charges you only for the time it actually runs. Servers still exist, but <strong>you never see or manage them</strong>.</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🚕</div>
+    <p><strong>EC2</strong> = owning a car: you pay for it, insure it and service it even when it is parked.<br>
+    <strong>Lambda</strong> = booking an <strong>Ola/Uber</strong>: it comes when you call it, takes you where you need, and you pay only for that ride. No parking, no servicing.</p>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Amazon EC2</th><th>AWS Lambda (serverless)</th></tr></thead>
+    <tbody>
+      <tr><td>What you manage</td><td>OS, patches, software, scaling</td><td>Only your code</td></tr>
+      <tr><td>Runs</td><td>All the time, until you stop it</td><td>Only when an event triggers it</td></tr>
+      <tr><td>Scaling</td><td>You add instances or use Auto Scaling</td><td>Automatic, one copy per request if needed</td></tr>
+      <tr><td>You pay for</td><td>Every hour the instance runs</td><td>Number of requests + time the code runs</td></tr>
+      <tr><td>Best for</td><td>Long-running servers and apps</td><td>Short tasks that react to events</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══ 2 ══ -->
+<div class="section" id="s2">
+  <div class="section-num">Part 2 of 7</div>
+  <div class="section-title">What Is AWS Lambda?</div>
+
+  <p><strong>AWS Lambda</strong> is AWS's serverless compute service. You upload a small piece of code called a <strong>function</strong>; Lambda runs it whenever an <strong>event</strong> happens and returns the result.</p>
+
+  <div class="summary-grid">
+    <div class="summary-card"><div class="sc-title">Function</div><div class="sc-val">Your code, plus settings like memory and timeout</div></div>
+    <div class="summary-card"><div class="sc-title">Runtime</div><div class="sc-val">Python, Node.js, Java, .NET, Ruby, or a custom runtime</div></div>
+    <div class="summary-card"><div class="sc-title">Handler</div><div class="sc-val">The function Lambda calls, e.g. <code>lambda_handler(event, context)</code></div></div>
+    <div class="summary-card"><div class="sc-title">Event</div><div class="sc-val">The input data that started the function (JSON)</div></div>
+  </div>
+
+<div class="cli"><span class="c"># A complete Lambda function in Python</span>
+def lambda_handler(event, context):
+    name = "Student"
+    return {
+        "statusCode": 200,
+        "body": "Hello " + name + ", welcome to AWS Lambda!"
+    }</div>
+  <p><code>event</code> = the input (for example, data from a web request). <code>context</code> = information about this run (time left, request ID). The <code>return</code> value is the answer sent back.</p>
+</div>
+
+<!-- ══ 3 ══ -->
+<div class="section" id="s3">
+  <div class="section-num">Part 3 of 7</div>
+  <div class="section-title">Triggers: What Starts a Lambda Function?</div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Event → Lambda Function → Result</div>
+    <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="lm1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <text x="100" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#57534e">Event source (trigger)</text>
+      <g font-size="9.5" text-anchor="middle">
+        <rect x="20" y="28" width="160" height="34" rx="7" fill="#eff6ff" stroke="#1d4ed8"/><text x="100" y="49" fill="#1d4ed8" font-weight="600">API Gateway: web request</text>
+        <rect x="20" y="72" width="160" height="34" rx="7" fill="#f0fdf4" stroke="#15803d"/><text x="100" y="93" fill="#15803d" font-weight="600">S3: file uploaded</text>
+        <rect x="20" y="116" width="160" height="34" rx="7" fill="#f5f3ff" stroke="#7c3aed"/><text x="100" y="137" fill="#7c3aed" font-weight="600">EventBridge: every day 9 AM</text>
+        <rect x="20" y="160" width="160" height="34" rx="7" fill="#fefce8" stroke="#ca8a04"/><text x="100" y="181" fill="#a16207" font-weight="600">SNS / SQS: new message</text>
+        <rect x="20" y="204" width="160" height="34" rx="7" fill="#fff7ed" stroke="#c2410c"/><text x="100" y="225" fill="#c2410c" font-weight="600">DynamoDB: item changed</text>
+      </g>
+      <g stroke="#c2410c" stroke-width="1.5">
+        <line x1="182" y1="45" x2="283" y2="115" marker-end="url(#lm1)"/><line x1="182" y1="89" x2="283" y2="122" marker-end="url(#lm1)"/>
+        <line x1="182" y1="133" x2="283" y2="133" marker-end="url(#lm1)"/><line x1="182" y1="177" x2="283" y2="144" marker-end="url(#lm1)"/>
+        <line x1="182" y1="221" x2="283" y2="151" marker-end="url(#lm1)"/>
+      </g>
+      <rect x="290" y="95" width="160" height="76" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2.2"/>
+      <text x="370" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">λ Lambda function</text>
+      <text x="370" y="140" text-anchor="middle" font-size="9" fill="#78716c">runs your code</text>
+      <text x="370" y="155" text-anchor="middle" font-size="9" fill="#78716c">for milliseconds to minutes</text>
+      <line x1="452" y1="133" x2="508" y2="133" stroke="#c2410c" stroke-width="1.8" marker-end="url(#lm1)"/>
+      <text x="600" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#57534e">Result</text>
+      <g font-size="9.5" text-anchor="middle" fill="#44403c">
+        <rect x="515" y="60" width="170" height="30" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="600" y="79">Reply to the web user</text>
+        <rect x="515" y="100" width="170" height="30" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="600" y="119">Make an image thumbnail</text>
+        <rect x="515" y="140" width="170" height="30" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="600" y="159">Save a record / send email</text>
+        <rect x="515" y="180" width="170" height="30" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="600" y="199">Write a log to CloudWatch</text>
+      </g>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Trigger</th><th>Real example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>API Gateway</strong></td><td>A student opens a URL; Lambda returns their result</td></tr>
+      <tr><td><strong>Amazon S3</strong></td><td>A student uploads a photo; Lambda resizes it automatically</td></tr>
+      <tr><td><strong>Amazon EventBridge</strong> (schedule)</td><td>Every night at 12 AM, Lambda deletes old temporary files</td></tr>
+      <tr><td><strong>Amazon SNS / SQS</strong></td><td>A new order message arrives; Lambda processes it</td></tr>
+      <tr><td><strong>DynamoDB Streams</strong></td><td>A new registration is saved; Lambda sends a welcome email</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">A college wants a thumbnail created automatically every time a student uploads a photo to S3. Which setup fits best?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. An EC2 instance that checks the bucket every minute</div>
+      <div class="qq-opt">B. A Lambda function triggered by the S3 upload event</div>
+      <div class="qq-opt">C. An RDS database that stores every uploaded photo</div>
+      <div class="qq-opt">D. A CloudWatch alarm on the bucket's storage size</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: B — S3 can trigger Lambda the moment a file is uploaded, and you pay only when it runs. An EC2 poller runs (and costs) all day, RDS stores data but does not process it, and an alarm only watches a metric.</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 4 ══ -->
+<div class="section" id="s4">
+  <div class="section-num">Part 4 of 7</div>
+  <div class="section-title">Pricing, Limits and Cold Start</div>
+
+  <table class="concept-table">
+    <thead><tr><th>You pay for</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Requests</strong></td><td>Each time the function runs</td></tr>
+      <tr><td><strong>Duration</strong></td><td>How long it runs, multiplied by the memory you gave it (GB-seconds)</td></tr>
+    </tbody>
+  </table>
+  <p>The AWS Free Tier includes <strong>1 million requests</strong> and <strong>400,000 GB-seconds</strong> of compute every month, so classroom labs normally cost nothing.<span class="verify">verify on AWS pricing</span></p>
+
+  <table class="concept-table">
+    <thead><tr><th>Setting / limit</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Maximum run time (timeout)</td><td><strong>15 minutes</strong> (default 3 seconds)</td></tr>
+      <tr><td>Memory</td><td>128 MB to 10,240 MB; CPU power grows with memory</td></tr>
+      <tr><td>Temporary disk (<code>/tmp</code>)</td><td>512 MB by default, can be increased</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout note">
+    <div class="callout-title">Cold Start</div>
+    <p>If a function has not run for a while, the first request takes a little longer while AWS prepares a fresh environment. This small delay is called a <strong>cold start</strong>. Later requests are faster (<strong>warm start</strong>).</p>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Remember for the Exam 🎯</div>
+    <p>A job that runs <strong>longer than 15 minutes</strong> cannot run in a single Lambda function. Use EC2, containers (ECS) or split the job into smaller steps.</p>
+  </div>
+</div>
+
+<!-- ══ 5 ══ -->
+<div class="section" id="s5">
+  <div class="section-num">Part 5 of 7</div>
+  <div class="section-title">Amazon API Gateway</div>
+
+  <p>A Lambda function has no web address of its own by default. <strong>Amazon API Gateway</strong> is a managed service that creates a <strong>web URL (an API)</strong> for your backend. When a browser or mobile app calls that URL, API Gateway passes the request to Lambda and returns Lambda's answer.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">A Serverless API: Browser → API Gateway → Lambda</div>
+    <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs>
+        <marker id="ag1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1d4ed8"/></marker>
+        <marker id="ag2" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803d"/></marker>
+      </defs>
+      <rect x="15" y="60" width="150" height="70" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="90" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Browser / App</text>
+      <text x="90" y="106" text-anchor="middle" font-size="8.5" fill="#78716c">GET /hello?name=Aman</text>
+      <rect x="265" y="50" width="170" height="90" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+      <text x="350" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">API Gateway</text>
+      <text x="350" y="96" text-anchor="middle" font-size="8.5" fill="#78716c">public URL (endpoint)</text>
+      <text x="350" y="110" text-anchor="middle" font-size="8.5" fill="#78716c">routes, security, throttling</text>
+      <rect x="535" y="55" width="150" height="80" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="610" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">λ Lambda</text>
+      <text x="610" y="106" text-anchor="middle" font-size="8.5" fill="#78716c">runs the code</text>
+      <line x1="167" y1="80" x2="261" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#ag1)"/>
+      <text x="214" y="72" text-anchor="middle" font-size="9" fill="#1d4ed8">① request</text>
+      <line x1="437" y1="80" x2="531" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#ag1)"/>
+      <text x="484" y="72" text-anchor="middle" font-size="9" fill="#1d4ed8">② event</text>
+      <line x1="531" y1="115" x2="439" y2="115" stroke="#15803d" stroke-width="1.8" marker-end="url(#ag2)"/>
+      <text x="484" y="132" text-anchor="middle" font-size="9" fill="#15803d">③ result</text>
+      <line x1="261" y1="115" x2="169" y2="115" stroke="#15803d" stroke-width="1.8" marker-end="url(#ag2)"/>
+      <text x="214" y="132" text-anchor="middle" font-size="9" fill="#15803d">④ response (JSON)</text>
+      <text x="350" y="180" text-anchor="middle" font-size="9.5" fill="#57534e">No servers anywhere in this picture that you manage.</text>
+    </svg>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🍽️</div>
+    <p><strong>API Gateway is the waiter</strong> in a restaurant: it takes your order (request), checks it, passes it to the kitchen (Lambda), and brings back your food (response). You never go into the kitchen yourself.</p>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>API type</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><strong>HTTP API</strong></td><td>Simple, fast and cheaper; ideal for Lambda backends (we use this in the lab)</td></tr>
+      <tr><td><strong>REST API</strong></td><td>More features: API keys, usage plans, request validation</td></tr>
+      <tr><td><strong>WebSocket API</strong></td><td>Two-way real-time communication, e.g. chat apps</td></tr>
+    </tbody>
+  </table>
+  <p>API Gateway also handles <strong>security</strong> (IAM, Amazon Cognito, Lambda authorizers), <strong>throttling</strong> (limits requests to protect the backend), <strong>CORS</strong> for browsers, and <strong>stages</strong> such as <code>dev</code> and <code>prod</code>.</p>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">A mobile app needs a public URL that calls a Lambda function and returns JSON. Which service provides that URL?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Amazon CloudWatch with a new log group</div>
+      <div class="qq-opt">B. Amazon S3 with static website hosting</div>
+      <div class="qq-opt">C. Amazon API Gateway in front of Lambda</div>
+      <div class="qq-opt">D. AWS IAM with a new execution role</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — API Gateway creates the endpoint and forwards requests to Lambda. CloudWatch stores logs, S3 website hosting serves only static files, and IAM roles give permissions, not URLs.</div>
+  </div>
+</div>
+
+<!-- ══ 6 ══ -->
+<div class="section" id="s6">
+  <div class="section-num">Part 6 of 7</div>
+  <div class="section-title">Execution Role and Logs</div>
+
+  <div style="margin: 16px 0;">
+    <div class="record-row"><div class="rec-name">Exec. role</div><div><div class="rec-desc"><strong>Execution role</strong> — an <strong>IAM role</strong> that Lambda uses while running. It decides what the function may access (e.g. read an S3 bucket). The basic role only allows writing logs to CloudWatch.</div><div class="rec-ex">Same idea as IAM roles from the IAM class: permissions without passwords.</div></div></div>
+    <div class="record-row"><div class="rec-name">Logs</div><div><div class="rec-desc"><strong>CloudWatch Logs</strong> — everything your function prints (<code>print(...)</code>) and every error is saved automatically in a log group named <code>/aws/lambda/&lt;function-name&gt;</code>.</div></div></div>
+    <div class="record-row"><div class="rec-name">Metrics</div><div><div class="rec-desc"><strong>CloudWatch metrics</strong> — invocations, errors and duration are shown on the function's <strong>Monitor</strong> tab.</div></div></div>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 3</div>
+    <div class="qq-text">A Lambda function must read files from an S3 bucket, but it fails with "Access Denied". What should you fix?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Increase the function's memory to the maximum</div>
+      <div class="qq-opt">B. Change the API Gateway type from HTTP to REST</div>
+      <div class="qq-opt">C. Increase the timeout from 3 to 15 minutes</div>
+      <div class="qq-opt">D. Allow the execution role to read S3</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — "Access Denied" is a permissions problem. The function acts with its execution role, so that role needs S3 read permission. Memory, timeout and API type do not grant access.</div>
+  </div>
+</div>
+
+<!-- ══ 7 ══ -->
+<div class="section" id="s7">
+  <div class="section-num">Part 7 of 7</div>
+  <div class="section-title">Summary &amp; Exam Points</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Topic</th><th>Key point</th></tr></thead>
+    <tbody>
+      <tr><td>Serverless</td><td>You write code only; AWS runs, scales and patches; pay per use</td></tr>
+      <tr><td>Lambda</td><td>Runs a function when an event happens</td></tr>
+      <tr><td>Handler / event</td><td><code>lambda_handler(event, context)</code>; event = input JSON</td></tr>
+      <tr><td>Triggers</td><td>API Gateway, S3, EventBridge, SNS/SQS, DynamoDB Streams</td></tr>
+      <tr><td>Pricing</td><td>Requests + duration (GB-seconds); generous free tier</td></tr>
+      <tr><td>Limits</td><td>Max 15 minutes; 128 MB to 10 GB memory</td></tr>
+      <tr><td>Cold start</td><td>Small delay on the first request after idle time</td></tr>
+      <tr><td>API Gateway</td><td>Creates the URL; HTTP, REST and WebSocket APIs</td></tr>
+      <tr><td>Execution role</td><td>IAM role that controls what the function can access</td></tr>
+      <tr><td>Logs</td><td>CloudWatch Logs: <code>/aws/lambda/&lt;name&gt;</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Exam Points</div>
+  <ul class="list">
+    <li>Run code <strong>only when an event happens</strong>, with no servers → <strong>Lambda</strong>.</li>
+    <li>Give a Lambda function a <strong>public web URL</strong> → <strong>API Gateway</strong> (or a Lambda function URL).</li>
+    <li>Run code <strong>on a schedule</strong> → <strong>EventBridge rule + Lambda</strong>.</li>
+    <li>Job runs <strong>longer than 15 minutes</strong> → not a single Lambda; use EC2 or containers.</li>
+    <li>Lambda cannot access another service → fix the <strong>execution role</strong>.</li>
+    <li>See what the function printed or why it failed → <strong>CloudWatch Logs</strong>.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">A college wants a "Check Result" API used only a few hundred times a month. It does not want to pay for idle servers or patch anything. What is the best design?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. API Gateway calling a Lambda function</div>
+      <div class="qq-opt">B. Two EC2 instances behind a load balancer</div>
+      <div class="qq-opt">C. One large EC2 instance running all day</div>
+      <div class="qq-opt">D. An Auto Scaling group with one instance</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — With API Gateway and Lambda you pay only per request and there is nothing to patch. All the EC2-based options keep servers running (and billing) even when nobody uses the API.</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

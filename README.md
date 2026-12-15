@@ -26,8 +26,17 @@ with **Ctrl + P → Save as PDF**.
 | 06 | CloudWatch, CloudTrail & SNS | [Theory](https://cloudsynq.github.io/cloud-aws/06-cloudwatch-cloudtrail-sns/theory-notes.html) · [Lab](https://cloudsynq.github.io/cloud-aws/06-cloudwatch-cloudtrail-sns/lab.html) |
 | 07 | Elastic Load Balancing | [Theory](https://cloudsynq.github.io/cloud-aws/07-elastic-load-balancing/theory-notes.html) · [Lab](https://cloudsynq.github.io/cloud-aws/07-elastic-load-balancing/lab.html) |
 | 08 | Auto Scaling Groups | [Theory](https://cloudsynq.github.io/cloud-aws/08-auto-scaling/theory-notes.html) |
+| 09 | Route 53 & CloudFront | [Theory](https://cloudsynq.github.io/cloud-aws/09-route53-cloudfront/theory-notes.html) · [Lab](https://cloudsynq.github.io/cloud-aws/09-route53-cloudfront/lab-route53.html) |
+| 10 | Amazon RDS & Aurora | [Theory](https://cloudsynq.github.io/cloud-aws/10-rds-aurora/theory-notes.html) |
+| 11 | DynamoDB & ElastiCache | [Theory](https://cloudsynq.github.io/cloud-aws/11-dynamodb-elasticache/theory-notes.html) |
+| 12 | Lambda & API Gateway | [Theory](https://cloudsynq.github.io/cloud-aws/12-lambda-api-gateway/theory-notes.html) |
+| 13 | SQS, SNS & EventBridge | [Theory](https://cloudsynq.github.io/cloud-aws/13-sqs-sns-eventbridge/theory-notes.html) |
+| 14 | Containers: ECS, EKS & Fargate | [Theory](https://cloudsynq.github.io/cloud-aws/14-containers/theory-notes.html) |
+| 15 | Security: KMS, WAF, Shield & GuardDuty | [Theory](https://cloudsynq.github.io/cloud-aws/15-security/theory-notes.html) |
 
-**Coming up:** Auto Scaling lab · Route 53 · CloudFront · RDS · DynamoDB · Lambda · Cost Explorer
+**Practice:** [AWS Practice Question Bank](https://cloudsynq.github.io/cloud-aws/question-bank/) — 70 multiple-choice and 30 short-answer questions with an answer key.
+
+**Coming up:** Backup & DR · CloudFormation · Cost Explorer & Well-Architected · Migration · Revision
 
 ---
 

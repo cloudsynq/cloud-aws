@@ -1,0 +1,403 @@
+<title>Amazon SQS, SNS &amp; EventBridge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --paper: #ffffff;
+    --fg: #1c1917;
+    --fg2: #57534e;
+    --fg3: #a8a29e;
+    --accent: #c2410c;
+    --accent2: #9a3412;
+    --accent-bg: #ffedd5;
+    --accent-mid: #fed7aa;
+    --green: #107c10;
+    --green-bg: #dff6dd;
+    --yellow-bg: #fff4ce;
+    --yellow-border: #c8a600;
+    --purple: #5c2d91;
+    --purple-bg: #f3eef8;
+    --border: #e7e5e0;
+    --q-bg: #fff7ed;
+    --q-border: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+      --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+      --accent-bg: #431a0733; --accent-mid: #431a0755;
+      --green: #4ade80; --green-bg: #0d281833;
+      --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+      --purple: #c084fc; --purple-bg: #2e106533;
+      --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0e0d; --paper: #1c1917; --fg: #f5f5f4; --fg2: #a8a29e;
+    --fg3: #57534e; --accent: #f97316; --accent2: #fdba74;
+    --accent-bg: #431a0733; --accent-mid: #431a0755;
+    --green: #4ade80; --green-bg: #0d281833;
+    --yellow-bg: #1c170033; --yellow-border: #ca8a04;
+    --purple: #c084fc; --purple-bg: #2e106533;
+    --border: #292524; --q-bg: #431a0733; --q-border: #f97316;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.7;
+    padding-block: 40px;
+    padding-left: max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+
+  /* header */
+  .doc-header {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    color: white; border-radius: 12px 12px 0 0;
+    padding: 28px 36px 24px;
+  }
+  .doc-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+  .doc-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; line-height: 1.15; }
+  .doc-sub { font-size: 0.88rem; opacity: 0.8; margin-top: 8px; }
+
+  /* toc */
+  .toc { background: var(--paper); border: 1px solid var(--border); border-top: none; padding: 18px 36px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 0 0 12px 12px; margin-bottom: 40px; }
+  .toc-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 12px; background: var(--accent-bg); border-radius: 20px; border: 1px solid var(--accent-mid); transition: background 0.15s; }
+  .toc-link:hover { background: var(--accent); color: white; }
+
+  /* section */
+  .section { margin-bottom: 56px; }
+  .section-num { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem,3.5vw,1.9rem); font-weight: 700; color: var(--fg); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+  .sub-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 600; color: var(--fg); margin: 28px 0 10px; }
+
+  p { margin-bottom: 14px; color: var(--fg2); font-size: 0.96rem; }
+  strong { color: var(--fg); }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 16px 20px; margin: 18px 0; border-left: 4px solid; }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .callout p { margin: 0; font-size: 0.92rem; }
+  .callout.analogy { background: var(--accent-bg); border-color: var(--accent); }
+  .callout.analogy .callout-title { color: var(--accent); }
+  .callout.tip { background: var(--green-bg); border-color: var(--green); }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.note { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .callout.note .callout-title { color: var(--yellow-border); }
+  .callout.key { background: var(--purple-bg); border-color: var(--purple); }
+  .callout.key .callout-title { color: var(--purple); }
+
+  /* quick q */
+  .quick-q { background: var(--q-bg); border: 1.5px solid var(--q-border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+  .qq-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .qq-text { font-size: 0.95rem; font-weight: 500; color: var(--fg); margin-bottom: 10px; }
+  .qq-opts { display: flex; flex-direction: column; gap: 4px; }
+  .qq-opt { font-size: 0.88rem; color: var(--fg2); }
+  .qq-answer { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.88rem; color: var(--green); font-weight: 600; }
+  .qq-answer.show { display: block; }
+  .reveal-btn { margin-top: 10px; background: var(--accent); color: white; border: none; border-radius: 6px; padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: opacity 0.15s; }
+  .reveal-btn:hover { opacity: 0.85; }
+
+  /* tables */
+  .concept-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 0.9rem; }
+  .concept-table th { background: var(--accent); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .concept-table th:first-child { border-radius: 8px 0 0 0; }
+  .concept-table th:last-child { border-radius: 0 8px 0 0; }
+  .concept-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .concept-table tr:hover td { background: var(--accent-bg); }
+
+  /* diagram */
+  .diagram-wrap { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 24px 0; overflow-x: auto; }
+  .diagram-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 16px; text-align: center; }
+
+  /* summary cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  @media (max-width: 540px) { .summary-grid { grid-template-columns: 1fr; } }
+  .summary-card { background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; border-top: 3px solid var(--accent); }
+  .sc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg3); margin-bottom: 6px; }
+  .sc-val { font-size: 0.9rem; font-weight: 500; color: var(--fg); }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: flex; gap: 14px; padding: 10px 0; }
+  .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.82rem; margin-top: 2px; }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; color: var(--fg); font-size: 0.93rem; margin-bottom: 2px; }
+  .step-desc { font-size: 0.87rem; color: var(--fg2); }
+  .step-line { width: 2px; height: 14px; background: var(--border); margin-left: 14px; }
+
+  /* record row */
+  .record-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .rec-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.88rem; min-width: 72px; color: var(--accent); background: var(--accent-bg); padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .rec-desc { font-size: 0.9rem; color: var(--fg2); }
+  .rec-ex { font-size: 0.8rem; color: var(--fg3); margin-top: 2px; }
+
+  .hl { background: var(--accent-bg); color: var(--accent2); font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
+  .divider { border: none; border-top: 2px dashed var(--border); margin: 48px 0; }
+
+  /* CLI blocks (terminal look in both themes) */
+  .cli { background: #161513; color: #d6d3d1; border: 1px solid #292524; border-radius: 8px; padding: 14px 18px; margin: 12px 0 18px; font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; font-size: 0.82rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .cli .c { color: #78716c; }
+  .cli .p { color: #60a5fa; font-weight: 600; }
+  .cli .o { color: #86efac; }
+  .cli .w { color: #fbbf24; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.86em; background: var(--accent-bg); color: var(--accent2); padding: 1px 5px; border-radius: 4px; }
+  .verify { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--yellow-border); background: var(--yellow-bg); border: 1px solid var(--yellow-border); border-radius: 4px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .table-wrap { overflow-x: auto; }
+  ul.list { padding-left: 20px; color: var(--fg2); font-size: 0.94rem; line-height: 1.9; margin-bottom: 14px; }
+</style>
+<style>.doc-eyebrow{color:#ff9900;opacity:1}</style>
+
+
+
+
+
+
+
+<div class="doc">
+
+<div class="doc-header">
+  <div class="doc-eyebrow">AWS · Application Integration · Theory Notes</div>
+  <div class="doc-title">Amazon SQS, SNS &amp; EventBridge</div>
+  <div class="doc-sub">Decoupling · Message Queues · Pub/Sub Notifications · Fan-out · Event Bus · Schedules · Cloud Computing 1st Semester</div>
+</div>
+<div class="toc">
+  <a class="toc-link" href="#s1">1. Why Decouple?</a>
+  <a class="toc-link" href="#s2">2. Amazon SQS</a>
+  <a class="toc-link" href="#s3">3. Amazon SNS</a>
+  <a class="toc-link" href="#s4">4. EventBridge</a>
+  <a class="toc-link" href="#s5">5. Compare</a>
+  <a class="toc-link" href="#s6">6. Summary &amp; Exam</a>
+</div>
+
+<!-- ══ 1 ══ -->
+<div class="section" id="s1">
+  <div class="section-num">Part 1 of 6</div>
+  <div class="section-title">Why Do Applications Need Messaging?</div>
+
+  <p>Imagine the college admission website. When a student submits a form, the website must <strong>save the form</strong>, <strong>send an email</strong>, <strong>generate a fee slip</strong> and <strong>inform the office</strong>. If the website does all of this directly and the email service is slow or down, the <strong>whole website gets stuck</strong>. This is called a <strong>tightly coupled</strong> design.</p>
+  <p>The fix is to <strong>decouple</strong> (separate) the parts: the website simply drops a <strong>message</strong> and moves on, and other parts pick up the message and do their job at their own speed. AWS gives three services for this: <strong>SQS</strong> (queue), <strong>SNS</strong> (notifications) and <strong>EventBridge</strong> (event routing).</p>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🍕</div>
+    <p>At a pizza shop counter, the cashier does not stand and wait while the pizza is cooked. He writes the order on a <strong>slip and puts it in a tray</strong>; the kitchen picks slips one by one. The cashier keeps taking new orders even when the kitchen is busy. <strong>The tray of slips = a queue (SQS).</strong></p>
+  </div>
+</div>
+
+<!-- ══ 2 ══ -->
+<div class="section" id="s2">
+  <div class="section-num">Part 2 of 6</div>
+  <div class="section-title">Amazon SQS — Simple Queue Service</div>
+
+  <p><strong>Amazon SQS</strong> is a fully managed <strong>message queue</strong>. A <strong>producer</strong> sends messages into the queue; a <strong>consumer</strong> <strong>pulls (polls)</strong> them, processes them and then deletes them. Messages wait safely in the queue until someone processes them.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">SQS: Producer → Queue → Consumer</div>
+    <svg viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="q1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c2410c"/></marker></defs>
+      <rect x="15" y="55" width="150" height="70" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="90" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Producer</text>
+      <text x="90" y="101" text-anchor="middle" font-size="8.5" fill="#78716c">admission website</text>
+      <rect x="235" y="50" width="230" height="80" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <text x="350" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">SQS queue</text>
+      <g font-size="8.5" text-anchor="middle" fill="#9a3412">
+        <rect x="250" y="82" width="45" height="34" rx="4" fill="#fed7aa"/><text x="272" y="103">msg 1</text>
+        <rect x="302" y="82" width="45" height="34" rx="4" fill="#fed7aa"/><text x="324" y="103">msg 2</text>
+        <rect x="354" y="82" width="45" height="34" rx="4" fill="#fed7aa"/><text x="376" y="103">msg 3</text>
+        <rect x="406" y="82" width="45" height="34" rx="4" fill="#fed7aa"/><text x="428" y="103">msg 4</text>
+      </g>
+      <rect x="535" y="55" width="150" height="70" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
+      <text x="610" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Consumer</text>
+      <text x="610" y="101" text-anchor="middle" font-size="8.5" fill="#78716c">fee-slip worker</text>
+      <line x1="167" y1="90" x2="231" y2="90" stroke="#c2410c" stroke-width="1.8" marker-end="url(#q1)"/>
+      <text x="199" y="82" text-anchor="middle" font-size="9" fill="#c2410c">① send</text>
+      <line x1="531" y1="90" x2="469" y2="90" stroke="#15803d" stroke-width="1.8" marker-end="url(#q1)"/>
+      <text x="500" y="82" text-anchor="middle" font-size="9" fill="#15803d">② poll</text>
+      <text x="610" y="145" text-anchor="middle" font-size="9" fill="#57534e">③ process, then delete</text>
+      <text x="350" y="160" text-anchor="middle" font-size="9.5" fill="#57534e">If the consumer is slow or down, messages simply wait in the queue. Nothing is lost.</text>
+    </svg>
+  </div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>Standard queue</th><th>FIFO queue</th></tr></thead>
+    <tbody>
+      <tr><td>Order of messages</td><td>Best effort (may be out of order)</td><td><strong>First-In-First-Out</strong>, exact order</td></tr>
+      <tr><td>Delivery</td><td>At least once (rarely, a duplicate)</td><td>Exactly-once processing</td></tr>
+      <tr><td>Speed</td><td>Almost unlimited</td><td>High, but limited</td></tr>
+      <tr><td>Name</td><td>Any name</td><td>Must end with <code>.fifo</code></td></tr>
+      <tr><td>Example</td><td>Sending welcome emails</td><td>Bank transactions, order steps</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Words to Know</div>
+  <ul class="list">
+    <li><strong>Visibility timeout</strong> (default 30 seconds): while one consumer works on a message, it is hidden from others. If not deleted in time, it appears again.</li>
+    <li><strong>Retention</strong>: messages are kept for 4 days by default (1 minute to 14 days).</li>
+    <li><strong>Message size</strong>: up to 1 MiB (1,024 KiB) for new queues.</li>
+    <li><strong>Dead-letter queue (DLQ)</strong>: messages that fail again and again are moved here for checking.</li>
+    <li><strong>Long polling</strong>: the consumer waits up to 20 seconds for messages instead of asking again and again, which saves cost.</li>
+  </ul>
+</div>
+
+<hr class="divider">
+
+<!-- ══ 3 ══ -->
+<div class="section" id="s3">
+  <div class="section-num">Part 3 of 6</div>
+  <div class="section-title">Amazon SNS — Simple Notification Service</div>
+
+  <p><strong>Amazon SNS</strong> is a fully managed <strong>publish/subscribe (pub/sub)</strong> service. A publisher sends one message to a <strong>topic</strong>, and SNS <strong>pushes</strong> a copy to <strong>every subscriber</strong> of that topic at once.</p>
+  <p><strong>Subscriber types:</strong> email, SMS, HTTP/HTTPS endpoints, SQS queues, Lambda functions and mobile push notifications. You already used SNS in the CloudWatch alarm lab to get an email.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">SNS Fan-out: One Message, Many Subscribers</div>
+    <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:700px;display:block;margin:0 auto" font-family="Inter,sans-serif">
+      <defs><marker id="n1" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#be185d"/></marker></defs>
+      <rect x="15" y="80" width="140" height="60" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="85" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Publisher</text>
+      <text x="85" y="122" text-anchor="middle" font-size="8.5" fill="#78716c">"Result declared"</text>
+      <rect x="235" y="75" width="170" height="70" rx="12" fill="#fdf2f8" stroke="#be185d" stroke-width="2"/>
+      <text x="320" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#be185d">SNS topic</text>
+      <text x="320" y="121" text-anchor="middle" font-size="8.5" fill="#78716c">college-alerts</text>
+      <g font-size="9.5" text-anchor="middle" font-weight="600">
+        <rect x="485" y="15" width="200" height="36" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="585" y="38" fill="#44403c">📧 Email to students</text>
+        <rect x="485" y="62" width="200" height="36" rx="7" fill="#ffffff" stroke="#a8a29e"/><text x="585" y="85" fill="#44403c">📱 SMS to parents</text>
+        <rect x="485" y="109" width="200" height="36" rx="7" fill="#fff7ed" stroke="#c2410c"/><text x="585" y="132" fill="#c2410c">SQS queue → report worker</text>
+        <rect x="485" y="156" width="200" height="36" rx="7" fill="#fff7ed" stroke="#c2410c"/><text x="585" y="179" fill="#c2410c">λ Lambda → update website</text>
+      </g>
+      <line x1="157" y1="110" x2="231" y2="110" stroke="#be185d" stroke-width="1.8" marker-end="url(#n1)"/>
+      <text x="194" y="102" text-anchor="middle" font-size="9" fill="#be185d">publish</text>
+      <g stroke="#be185d" stroke-width="1.6">
+        <line x1="407" y1="98" x2="481" y2="35" marker-end="url(#n1)"/><line x1="407" y1="104" x2="481" y2="80" marker-end="url(#n1)"/>
+        <line x1="407" y1="116" x2="481" y2="127" marker-end="url(#n1)"/><line x1="407" y1="122" x2="481" y2="172" marker-end="url(#n1)"/>
+      </g>
+      <text x="320" y="205" text-anchor="middle" font-size="9.5" fill="#57534e">SNS pushes a copy to every subscriber at the same time.</text>
+    </svg>
+  </div>
+
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 📢</div>
+    <p><strong>SNS is a WhatsApp group</strong>: the teacher posts once, and every member gets the message instantly. <strong>SQS is a token queue at the fee counter</strong>: each token is handled by one clerk, one at a time, when they are free.</p>
+  </div>
+
+  <div class="callout key">
+    <div class="callout-title">Fan-out Pattern 🎯</div>
+    <p>Subscribing <strong>several SQS queues to one SNS topic</strong> sends a copy of every message to each queue, so different workers can process the same event independently. This SNS + SQS combination is called <strong>fan-out</strong> and is a very common exam answer.</p>
+  </div>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 1</div>
+    <div class="qq-text">One "result declared" event must reach students by email, parents by SMS and a reporting system, all at once. Which service fits?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. One SQS queue read by all three systems</div>
+      <div class="qq-opt">B. A CloudTrail trail recording the event</div>
+      <div class="qq-opt">C. An SNS topic with three subscriptions</div>
+      <div class="qq-opt">D. A Lambda function with a 15-minute timeout</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: C — SNS pushes one published message to every subscriber. In a single SQS queue each message is processed by only one consumer, CloudTrail only records API calls, and Lambda alone does not deliver to many receivers.</div>
+  </div>
+</div>
+
+<!-- ══ 4 ══ -->
+<div class="section" id="s4">
+  <div class="section-num">Part 4 of 6</div>
+  <div class="section-title">Amazon EventBridge</div>
+
+  <p><strong>Amazon EventBridge</strong> is a serverless <strong>event bus</strong>. Events come from AWS services (for example "an EC2 instance stopped"), from your own apps, or from SaaS partners. <strong>Rules</strong> look at each event and send matching ones to <strong>targets</strong> such as Lambda, SQS, SNS or Step Functions.</p>
+  <ul class="list">
+    <li><strong>Event rule example:</strong> when any EC2 instance changes to <em>stopped</em>, send an SNS email to the admin.</li>
+    <li><strong>Schedule example:</strong> every day at 9 AM (cron) run a Lambda function that sends attendance reports. (Old name: CloudWatch Events.)</li>
+  </ul>
+  <div class="callout analogy">
+    <div class="callout-title">Real-Life Analogy 🏫</div>
+    <p>EventBridge is the <strong>college notice-board in-charge</strong> with a rule book: "Exam notice → send to students. Salary notice → send to staff. Every Monday 9 AM → ring the assembly bell." Each event goes only to whoever the rules say.</p>
+  </div>
+</div>
+
+<!-- ══ 5 ══ -->
+<div class="section" id="s5">
+  <div class="section-num">Part 5 of 6</div>
+  <div class="section-title">SQS vs SNS vs EventBridge</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Feature</th><th>SQS</th><th>SNS</th><th>EventBridge</th></tr></thead>
+    <tbody>
+      <tr><td>Model</td><td>Queue</td><td>Publish / subscribe</td><td>Event bus with rules</td></tr>
+      <tr><td>Delivery</td><td>Consumer <strong>pulls</strong></td><td>SNS <strong>pushes</strong></td><td>Rules <strong>route</strong> to targets</td></tr>
+      <tr><td>Who gets a message</td><td>One consumer</td><td>All subscribers</td><td>Targets whose rules match</td></tr>
+      <tr><td>Messages stored?</td><td>Yes, up to 14 days</td><td>No, delivered immediately</td><td>No (archive and replay optional)</td></tr>
+      <tr><td>Best for</td><td>Buffering work, smoothing spikes</td><td>Alerts and fan-out</td><td>Reacting to AWS events, schedules</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-q">
+    <div class="qq-label">Quick Question 2</div>
+    <div class="qq-text">On result day the website receives 10,000 form submissions in a minute, but the processing system handles only 100 per minute. How do you avoid losing submissions?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. Put the submissions in an SQS queue first</div>
+      <div class="qq-opt">B. Send every submission as an SMS with SNS</div>
+      <div class="qq-opt">C. Create an EventBridge schedule every minute</div>
+      <div class="qq-opt">D. Increase the website's CloudWatch log retention</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: A — A queue stores the burst and lets the slow system process messages at its own pace. SNS does not store messages, a schedule does not buffer anything, and logs do not process forms.</div>
+  </div>
+</div>
+
+<!-- ══ 6 ══ -->
+<div class="section" id="s6">
+  <div class="section-num">Part 6 of 6</div>
+  <div class="section-title">Summary &amp; Exam Points</div>
+
+  <table class="concept-table">
+    <thead><tr><th>Topic</th><th>Key point</th></tr></thead>
+    <tbody>
+      <tr><td>Decoupling</td><td>Parts talk through messages, so one slow part does not stop the others</td></tr>
+      <tr><td>SQS</td><td>Message queue; consumers poll; one consumer per message; up to 14 days</td></tr>
+      <tr><td>Standard vs FIFO</td><td>Standard = fastest, best-effort order; FIFO = exact order, name ends .fifo</td></tr>
+      <tr><td>Visibility timeout / DLQ</td><td>Hide message while processing / park messages that keep failing</td></tr>
+      <tr><td>SNS</td><td>Pub/sub topic; pushes to email, SMS, HTTP, SQS, Lambda</td></tr>
+      <tr><td>Fan-out</td><td>SNS topic → many SQS queues</td></tr>
+      <tr><td>EventBridge</td><td>Event bus; rules route events to targets; also schedules</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Exam Points</div>
+  <ul class="list">
+    <li>Decouple two parts and <strong>buffer requests</strong> → <strong>SQS</strong>.</li>
+    <li>Messages must be processed <strong>in exact order</strong> → <strong>SQS FIFO</strong>.</li>
+    <li>Send one message to <strong>many receivers</strong> (email, SMS, queues) → <strong>SNS</strong>.</li>
+    <li>Same event to several independent workers → <strong>SNS fan-out to SQS</strong>.</li>
+    <li>React to an <strong>AWS service event</strong> or run on a <strong>schedule</strong> → <strong>EventBridge</strong>.</li>
+    <li>Messages keep failing → send them to a <strong>dead-letter queue</strong>.</li>
+  </ul>
+
+  <div class="quick-q">
+    <div class="qq-label">Final Question</div>
+    <div class="qq-text">An admin wants an email automatically whenever any EC2 instance in the account is stopped. Which combination is correct?</div>
+    <div class="qq-opts">
+      <div class="qq-opt">A. An SQS FIFO queue polled by the admin</div>
+      <div class="qq-opt">B. A CloudWatch log group with retention</div>
+      <div class="qq-opt">C. An S3 bucket with versioning enabled</div>
+      <div class="qq-opt">D. An EventBridge rule that targets SNS</div>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+    <div class="qq-answer">✅ Answer: D — EventBridge receives the "instance stopped" event and its rule sends it to an SNS topic, which emails the admin. A queue would need someone to poll it, and logs or S3 do not send emails.</div>
+  </div>
+</div>
+
+</div><!-- /doc -->
+
+<script>
+function revealAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  ans.classList.toggle('show');
+  btn.textContent = ans.classList.contains('show') ? 'Hide Answer' : 'Reveal Answer';
+}
+</script>

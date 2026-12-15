@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AWS Route 53 — Lab Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --paper: #ffffff;
+    --fg: #1a1a2e;
+    --fg2: #4a5568;
+    --fg3: #718096;
+    --azure: #c2410c;
+    --azure-dark: #9a3412;
+    --azure-light: #ffedd5;
+    --azure-mid: #fed7aa;
+    --success: #107c10;
+    --success-bg: #dff6dd;
+    --warn: #ca5010;
+    --warn-bg: #fde7d9;
+    --note-bg: #fff4ce;
+    --note-border: #c8a600;
+    --border: #e2e8f0;
+    --step-bg: #f7fafc;
+    --tag-bg: #ebf8ff;
+    --tag-fg: #2b6cb0;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  /* ── Page Layout ── */
+  .page-wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 60px; }
+
+  /* ── Top Banner ── */
+  .lab-banner {
+    background: linear-gradient(135deg, #232f3e 0%, #37475a 60%, #1b2430 100%);
+    border-radius: 12px 12px 0 0;
+    padding: 32px 36px 28px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .lab-banner::after {
+    content: '';
+    position: absolute; right: -40px; top: -40px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .lab-eyebrow {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.15em;
+    text-transform: uppercase; opacity: 0.7; margin-bottom: 6px;
+  }
+  .lab-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700; line-height: 1.1; margin-bottom: 12px;
+  }
+  .lab-meta {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px;
+  }
+  .meta-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.82rem; opacity: 0.85;
+  }
+  .meta-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.5);
+  }
+
+  /* ── TOC bar ── */
+  .toc-bar {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 14px 36px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    border-radius: 0 0 12px 12px;
+    margin-bottom: 32px;
+  }
+  .toc-link {
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--azure); text-decoration: none;
+    padding: 4px 12px; border-radius: 20px;
+    background: var(--azure-light);
+    border: 1px solid var(--azure-mid);
+    transition: background 0.15s;
+  }
+  .toc-link:hover { background: var(--azure); color: white; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 48px; }
+  .section-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    padding-bottom: 12px; border-bottom: 2px solid var(--border);
+  }
+  .section-badge {
+    background: var(--azure); color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px;
+    white-space: nowrap;
+  }
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    font-weight: 700; color: var(--fg);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem; font-weight: 600; color: var(--fg);
+    margin-bottom: 10px;
+  }
+
+  /* ── Steps ── */
+  .steps-wrap { display: flex; flex-direction: column; gap: 0; }
+  .step {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px 18px 68px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .step-num {
+    position: absolute; left: 16px; top: 16px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--azure); color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-weight: 600; color: var(--fg); margin-bottom: 6px; font-size: 0.95rem; }
+  .step p { font-size: 0.88rem; color: var(--fg2); margin-bottom: 6px; }
+  .step p:last-child { margin-bottom: 0; }
+
+  /* ── Screenshot box ── */
+  .screenshot-box {
+    background: #f8f9fa;
+    border: 2px dashed #cbd5e0;
+    border-radius: 8px;
+    padding: 28px 20px;
+    margin: 10px 0;
+    text-align: center;
+  }
+  .screenshot-box .ss-label {
+    font-size: 0.78rem; font-weight: 600; color: var(--azure);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .screenshot-box .ss-desc {
+    font-size: 0.82rem; color: var(--fg3);
+  }
+
+  /* ── Navigation path ── */
+  .nav-path {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    background: var(--step-bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px;
+    font-size: 0.82rem; margin: 6px 0;
+  }
+  .nav-path .arrow { color: var(--fg3); }
+  .nav-path .nav-item { font-weight: 600; color: var(--azure); }
+
+  /* ── Code / command ── */
+  .cmd {
+    background: var(--code-bg); color: var(--code-fg);
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 0.82rem; padding: 10px 14px;
+    border-radius: 6px; margin: 6px 0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .inline-code {
+    background: var(--azure-light); color: var(--azure-dark);
+    font-family: monospace; font-size: 0.85em;
+    padding: 1px 6px; border-radius: 4px;
+  }
+
+  /* ── Callout ── */
+  .callout {
+    border-radius: 8px; padding: 14px 18px; margin: 14px 0;
+    border-left: 4px solid;
+  }
+  .callout-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+  .callout p, .callout li { font-size: 0.88rem; color: var(--fg2); }
+  .callout ul { padding-left: 18px; }
+  .callout.note { background: var(--note-bg); border-color: var(--note-border); }
+  .callout.note .callout-title { color: var(--note-border); }
+  .callout.tip { background: var(--success-bg); border-color: var(--success); }
+  .callout.tip .callout-title { color: var(--success); }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn); }
+  .callout.warn .callout-title { color: var(--warn); }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.88rem; }
+  .data-table th { background: var(--azure); color: white; padding: 9px 14px; text-align: left; font-weight: 600; }
+  .data-table th:first-child { border-radius: 8px 0 0 0; }
+  .data-table th:last-child { border-radius: 0 8px 0 0; }
+  .data-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+  .data-table tr:hover td { background: var(--azure-light); }
+
+  /* ── Parts sub-nav ── */
+  .parts-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 32px;
+  }
+  @media (max-width: 540px) { .parts-row { grid-template-columns: 1fr; } }
+  .part-card {
+    background: var(--paper); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    border-top: 3px solid var(--azure);
+  }
+  .part-card-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--azure); margin-bottom: 4px; }
+  .part-card-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: var(--fg); font-size: 0.95rem; }
+  .part-card-desc { font-size: 0.82rem; color: var(--fg3); margin-top: 4px; }
+
+  /* ── Verification item ── */
+  .verify-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .verify-item:last-child { border-bottom: none; }
+  .verify-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--success-bg); border: 1.5px solid var(--success);
+    color: var(--success); display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .verify-text { font-size: 0.88rem; color: var(--fg2); }
+
+  /* ── Key concepts grid ── */
+  .concepts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 540px) { .concepts-grid { grid-template-columns: 1fr; } }
+  .concept-card { background: var(--paper); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .cc-term { font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: var(--azure); font-size: 0.88rem; margin-bottom: 4px; }
+  .cc-def { font-size: 0.82rem; color: var(--fg2); }
+
+  /* ── Summary checklist ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    padding: 8px 0 8px 28px; position: relative;
+    font-size: 0.88rem; color: var(--fg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: '☐';
+    position: absolute; left: 0; color: var(--azure);
+    font-size: 1rem;
+  }
+
+  /* ── Field table (form values) ── */
+  .field-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 10px 0; }
+  .field-table td { padding: 8px 12px; border: 1px solid var(--border); }
+  .field-table td:first-child { font-weight: 600; color: var(--fg); background: var(--step-bg); width: 38%; }
+  .field-table td:last-child { color: var(--azure-dark); font-family: monospace; background: var(--azure-light); }
+
+  p { margin-bottom: 10px; color: var(--fg2); font-size: 0.9rem; }
+  p:last-child { margin-bottom: 0; }
+  strong { color: var(--fg); }
+
+  .note-tag { display:inline-block; font-size:0.72rem; font-weight:700; color:var(--note-border); background:var(--note-bg); border:1px solid var(--note-border); border-radius:4px; padding:0 6px; margin-left:4px; }
+  .lab-eyebrow { color:#ff9900; opacity:1; }
+  .data-table, .field-table { display:block; overflow-x:auto; max-width:100%; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- ══ BANNER ══ -->
+<div class="lab-banner">
+  <div class="lab-eyebrow">AWS · Route 53 · Hands-On Lab</div>
+  <div class="lab-title">AWS Route 53<br>Public &amp; Private Hosted Zones</div>
+  <div class="lab-meta">
+    <div class="meta-item"><div class="meta-dot"></div> Duration: ~60 minutes</div>
+    <div class="meta-item"><div class="meta-dot"></div> Level: Beginner</div>
+    <div class="meta-item"><div class="meta-dot"></div> Prerequisites: AWS account + default VPC (from the EC2 and VPC labs)</div>
+    <div class="meta-item"><div class="meta-dot"></div> No domain purchase needed</div>
+  </div>
+</div>
+
+<!-- ══ TOC ══ -->
+<div class="toc-bar">
+  <a class="toc-link" href="#overview">Overview</a>
+  <a class="toc-link" href="#concepts">Key Concepts</a>
+  <a class="toc-link" href="#partA">Part A: Public Zone</a>
+  <a class="toc-link" href="#partB">Part B: Private Zone</a>
+  <a class="toc-link" href="#verify">Verification</a>
+  <a class="toc-link" href="#cleanup">Cleanup</a>
+  <a class="toc-link" href="#summary">Summary</a>
+</div>
+
+<!-- ══ OVERVIEW ══ -->
+<div class="section" id="overview">
+  <div class="section-header">
+    <span class="section-badge">Overview</span>
+    <span class="section-title">What Will We Learn Today?</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lab Scenario</div>
+    <p>You are a cloud administrator. Your company wants DNS for its website and for its internal servers. You will:</p>
+    <ol style="padding-left: 20px; color: var(--fg2); font-size: 0.9rem; line-height: 2;">
+      <li><strong>Part A:</strong> Create a <strong>Public Hosted Zone</strong>, add records, and test them <strong>without owning a domain</strong></li>
+      <li><strong>Part B:</strong> Create a <strong>Private Hosted Zone</strong> for a VPC and resolve internal names from an EC2 instance</li>
+    </ol>
+  </div>
+
+  <div class="parts-row">
+    <div class="part-card">
+      <div class="part-card-label">Part A</div>
+      <div class="part-card-title">Public Hosted Zone</div>
+      <div class="part-card-desc">Create a zone, add A, CNAME and TXT records, query AWS name servers directly</div>
+    </div>
+    <div class="part-card">
+      <div class="part-card-label">Part B</div>
+      <div class="part-card-title">Private Hosted Zone</div>
+      <div class="part-card-desc">Create a private zone for your VPC and resolve names from an EC2 instance</div>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">How Can We Test Without a Domain?</div>
+    <p>Route 53 lets you create a hosted zone for <strong>any</strong> domain name, even one you do not own. Route 53's name servers will answer questions about that zone. The only missing piece is <strong>delegation</strong>: the internet does not know it should ask Route 53 about that domain. So we skip the internet and <strong>ask the Route 53 name server directly</strong> with <span class="inline-code">nslookup</span>. Everything you learn here works the same way with a real domain.</p>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Cost — Read Before You Start</div>
+    <ul>
+      <li>No domain purchase is needed (registering a domain costs money; we avoid that completely).</li>
+      <li><strong>Hosted zones are not covered by the AWS Free Tier.</strong> Each hosted zone is about <strong>$0.50 per month</strong>. AWS states that a hosted zone deleted within 12 hours of creation is not charged. Finish the lab and delete both zones the same day.<span class="note-tag">verify on the Route 53 pricing page</span></li>
+      <li>Queries are about $0.40 per million, so a lab uses almost nothing.</li>
+      <li>The EC2 instance in Part B should be a free-tier eligible type (such as t2.micro or t3.micro, as shown in your console). Terminate it at the end.</li>
+    </ul>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-title">Lab Resources Needed</div>
+    <ul>
+      <li>1 AWS account with console access (use one region throughout; examples use the region you choose)</li>
+      <li>Public zone name: <strong>route53lab.com</strong> (invented; you may use something more unusual, like <strong>route53lab-yourname.com</strong>)</li>
+      <li>Private zone name: <strong>cloudlab.internal</strong></li>
+      <li>Default VPC (or any VPC) and 1 EC2 instance for Part B</li>
+      <li>A Windows PC with Command Prompt or PowerShell for the Part A tests</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══ KEY CONCEPTS ══ -->
+<div class="section" id="concepts">
+  <div class="section-header">
+    <span class="section-badge">Concepts</span>
+    <span class="section-title">Key Concepts — Before We Start</span>
+  </div>
+  <div class="concepts-grid">
+    <div class="concept-card">
+      <div class="cc-term">Hosted Zone</div>
+      <div class="cc-def">Route 53's container for all the DNS records of one domain. (Azure calls this a DNS zone.)</div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-term">Public Hosted Zone</div>
+      <div class="cc-def">Answers queries from the internet. Needs delegation at the registrar to work for real users.</div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-term">Private Hosted Zone</div>
+      <div class="cc-def">Answers queries only from the VPCs you associate with it. Not visible on the internet.</div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-term">NS and SOA Records</div>
+      <div class="cc-def">Created automatically in every public zone. The 4 NS records are Route 53's name servers for that zone.</div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-term">Delegation</div>
+      <div class="cc-def">Setting the 4 Route 53 name servers at the registrar. We skip this step in the lab and query the name servers directly.</div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-term">VPC DNS Resolver</div>
+      <div class="cc-def">The built-in resolver inside a VPC (the VPC network address + 2, for example 172.31.0.2). It checks associated private zones first.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PART A ══ -->
+<div class="section" id="partA">
+  <div class="section-header">
+    <span class="section-badge">Part A</span>
+    <span class="section-title">Public Hosted Zone</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Task A1 — Create a Public Hosted Zone</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Open Route 53</div>
+      <div class="nav-path">
+        <span class="nav-item">AWS Console</span>
+        <span class="arrow">→</span>
+        <span class="nav-item">search "Route 53"</span>
+        <span class="arrow">→</span>
+        <span class="nav-item">Hosted zones</span>
+      </div>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Route 53 console with the Hosted zones page open</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Click Create hosted zone</div>
+      <table class="field-table">
+        <tr><td>Domain name</td><td>route53lab.com</td></tr>
+        <tr><td>Description</td><td>DNS lab (optional)</td></tr>
+        <tr><td>Type</td><td>Public hosted zone</td></tr>
+      </table>
+      <p>Leave tags empty and click <strong>Create hosted zone</strong>.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Create hosted zone form filled in with route53lab.com and Public hosted zone selected</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Note the 4 Name Servers (Important!)</div>
+      <p>Route 53 automatically creates an <strong>NS</strong> record and an <strong>SOA</strong> record. The NS record lists 4 name servers, similar to:</p>
+      <div class="cmd">ns-123.awsdns-15.com.
+ns-456.awsdns-57.net.
+ns-789.awsdns-12.org.
+ns-1011.awsdns-34.co.uk.</div>
+      <p>Your numbers will be different. <strong>Copy the first one</strong> into Notepad; you will use it in Task A3.</p>
+      <p><strong>In real life:</strong> you would paste these 4 values into your domain registrar's "custom name servers" setting. That is delegation.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Hosted zone details page showing the NS and SOA records, with the 4 name servers visible</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Task A2 — Add DNS Records</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Click Create record</div>
+      <p>Inside the hosted zone, click <strong>Create record</strong>. Use the <strong>Quick create record</strong> form (use <strong>Add another record</strong> if you want to enter several at once).</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Add an A record (www)</div>
+      <table class="field-table">
+        <tr><td>Record name</td><td>www</td></tr>
+        <tr><td>Record type</td><td>A</td></tr>
+        <tr><td>Alias</td><td>Off</td></tr>
+        <tr><td>Value</td><td>203.0.113.10</td></tr>
+        <tr><td>TTL</td><td>300</td></tr>
+        <tr><td>Routing policy</td><td>Simple routing</td></tr>
+      </table>
+      <p><span class="inline-code">203.0.113.10</span> is a reserved documentation address (TEST-NET-3). No server needs to exist behind it, because we are only practicing DNS.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Create record form with the A record for www filled in</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Add a CNAME record (mail)</div>
+      <table class="field-table">
+        <tr><td>Record name</td><td>mail</td></tr>
+        <tr><td>Record type</td><td>CNAME</td></tr>
+        <tr><td>Value</td><td>www.route53lab.com</td></tr>
+        <tr><td>TTL</td><td>300</td></tr>
+      </table>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-title">Add a TXT record (verification)</div>
+      <table class="field-table">
+        <tr><td>Record name</td><td>(leave empty for the root domain)</td></tr>
+        <tr><td>Record type</td><td>TXT</td></tr>
+        <tr><td>Value</td><td>"hello-from-route53-lab"</td></tr>
+        <tr><td>TTL</td><td>300</td></tr>
+      </table>
+      <p>Route 53 requires TXT values to be inside double quotes.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-title">Review the record list</div>
+      <table class="data-table">
+        <thead><tr><th>Record Name</th><th>Type</th><th>Value</th><th>TTL</th></tr></thead>
+        <tbody>
+          <tr><td>route53lab.com</td><td>NS</td><td>4 awsdns name servers (auto)</td><td>172800</td></tr>
+          <tr><td>route53lab.com</td><td>SOA</td><td>Auto-created</td><td>900</td></tr>
+          <tr><td>route53lab.com</td><td>TXT</td><td>"hello-from-route53-lab"</td><td>300</td></tr>
+          <tr><td>www.route53lab.com</td><td>A</td><td>203.0.113.10</td><td>300</td></tr>
+          <tr><td>mail.route53lab.com</td><td>CNAME</td><td>www.route53lab.com</td><td>300</td></tr>
+        </tbody>
+      </table>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Complete record list of the hosted zone showing NS, SOA, TXT, A and CNAME records</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Task A3 — Test Your Zone Without Buying a Domain</div>
+    <p>We ask a Route 53 name server directly. Replace <span class="inline-code">ns-123.awsdns-15.com</span> in every command with the name server you copied in Task A1.</p>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Query the A record directly</div>
+      <p>On your own PC, open Command Prompt and run:</p>
+      <div class="cmd">nslookup www.route53lab.com ns-123.awsdns-15.com</div>
+      <p>Expected result:</p>
+      <div class="cmd">Server:  ns-123.awsdns-15.com
+Address:  205.251.192.123
+
+Name:    www.route53lab.com
+Address:  203.0.113.10</div>
+      <p>There is <strong>no "Non-authoritative answer"</strong> line, because the answer came directly from the authoritative server.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Command Prompt showing nslookup returning 203.0.113.10 from the Route 53 name server</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Query the CNAME, TXT and NS records</div>
+      <div class="cmd">nslookup -type=CNAME mail.route53lab.com ns-123.awsdns-15.com
+nslookup -type=TXT route53lab.com ns-123.awsdns-15.com
+nslookup -type=NS route53lab.com ns-123.awsdns-15.com</div>
+      <p>PowerShell alternative:</p>
+      <div class="cmd">Resolve-DnsName www.route53lab.com -Type A -Server ns-123.awsdns-15.com</div>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">CNAME, TXT and NS query results from the Route 53 name server</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">See what happens WITHOUT delegation</div>
+      <p>Now ask your normal resolver (no server name at the end):</p>
+      <div class="cmd">nslookup www.route53lab.com</div>
+      <p>This will normally fail (for example <strong>Non-existent domain</strong>). The .com servers do not know that Route 53 hosts this domain. <strong>Delegation fixes exactly this problem.</strong></p>
+      <div class="callout note">
+        <div class="callout-title">If It Unexpectedly Returns an IP</div>
+        <p>Someone else may own that real domain name. Your zone still answers correctly when queried directly. To avoid confusion, use a more unusual name such as <strong>route53lab-yourname.com</strong>.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-title">Optional: Use the console's Test record tool</div>
+      <p>In the hosted zone, if you see a <strong>Test record</strong> button, you can enter a record name and type and Route 53 will show the response it would give. It is a quick way to check records with no command line.</p>
+    </div>
+  </div>
+
+  <div class="callout tip" style="margin-top: 16px">
+    <div class="callout-title">Part A Complete!</div>
+    <p>You created a public hosted zone, added A, CNAME and TXT records, and proved they work by querying Route 53 directly. With a real domain, the only extra step would be setting the 4 name servers at the registrar.</p>
+  </div>
+</div>
+
+<!-- ══ PART B ══ -->
+<div class="section" id="partB">
+  <div class="section-header">
+    <span class="section-badge">Part B</span>
+    <span class="section-title">Private Hosted Zone</span>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">What We Are Building</div>
+    <p>A private hosted zone <strong>cloudlab.internal</strong> associated with your VPC. An EC2 instance in that VPC will resolve names like <strong>webserver.cloudlab.internal</strong>, while the same names will fail from the internet.</p>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">VPC Requirement</div>
+    <p>The VPC must have <strong>DNS resolution</strong> and <strong>DNS hostnames</strong> both enabled. The default VPC has both enabled. To check: <span class="inline-code">VPC → Your VPCs → select the VPC → Actions → Edit VPC settings</span>.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Task B1 — Launch an EC2 Instance</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Launch a small instance in the default VPC</div>
+      <table class="field-table">
+        <tr><td>Name</td><td>dns-lab-vm</td></tr>
+        <tr><td>AMI</td><td>Amazon Linux 2023</td></tr>
+        <tr><td>Instance type</td><td>t2.micro or t3.micro (free-tier eligible)</td></tr>
+        <tr><td>VPC</td><td>Default VPC</td></tr>
+        <tr><td>Network</td><td>Auto-assign public IP: Enable, SSH access as in your EC2 lab</td></tr>
+      </table>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Running instance dns-lab-vm with its Private IPv4 address visible in the details panel</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Note the private IP address</div>
+      <p>Copy the instance's <strong>Private IPv4 address</strong> (for example <span class="inline-code">172.31.10.25</span>). You will point a DNS name to it.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Task B2 — Create the Private Hosted Zone</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Create hosted zone</div>
+      <div class="nav-path">
+        <span class="nav-item">Route 53</span>
+        <span class="arrow">→</span>
+        <span class="nav-item">Hosted zones</span>
+        <span class="arrow">→</span>
+        <span class="nav-item">Create hosted zone</span>
+      </div>
+      <table class="field-table">
+        <tr><td>Domain name</td><td>cloudlab.internal</td></tr>
+        <tr><td>Type</td><td>Private hosted zone</td></tr>
+        <tr><td>Region</td><td>The region where your VPC and instance are</td></tr>
+        <tr><td>VPC ID</td><td>Your default VPC</td></tr>
+      </table>
+      <p>Click <strong>Create hosted zone</strong>.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Create hosted zone form with Private hosted zone selected and the VPC chosen</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Task B3 — Add Records to the Private Zone</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Add an A record for the instance</div>
+      <table class="field-table">
+        <tr><td>Record name</td><td>webserver</td></tr>
+        <tr><td>Record type</td><td>A</td></tr>
+        <tr><td>Value</td><td>The instance's private IP (for example 172.31.10.25)</td></tr>
+        <tr><td>TTL</td><td>300</td></tr>
+      </table>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Add a second record</div>
+      <table class="field-table">
+        <tr><td>Record name</td><td>dbserver</td></tr>
+        <tr><td>Record type</td><td>A</td></tr>
+        <tr><td>Value</td><td>172.31.10.50 (any private IP; nothing needs to run there)</td></tr>
+        <tr><td>TTL</td><td>300</td></tr>
+      </table>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Private hosted zone record list showing webserver and dbserver A records</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-title">No Auto-Registration in Route 53</div>
+    <p>Unlike Azure Private DNS (which can auto-register VMs), Route 53 does <strong>not</strong> add your EC2 instances to a private zone automatically. You create the records yourself, or with automation (scripts, Lambda, etc.).</p>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-title">Task B4 — Test Resolution from the EC2 Instance</div>
+  </div>
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Connect to the instance</div>
+      <p>Connect with the same method you used in the EC2 lab (EC2 Instance Connect or SSH).</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Resolve the private names</div>
+      <div class="cmd">getent hosts webserver.cloudlab.internal
+getent hosts dbserver.cloudlab.internal</div>
+      <p>Expected: each name prints its IP address (the IPs you entered).</p>
+      <p>For a closer look, install the DNS tools and use <span class="inline-code">dig</span>:</p>
+      <div class="cmd">sudo dnf install -y bind-utils
+dig webserver.cloudlab.internal</div>
+      <p>In the output, look at the <strong>ANSWER SECTION</strong> (your IP) and the <strong>SERVER</strong> line. The server is the VPC resolver (the VPC network address + 2, for example <span class="inline-code">172.31.0.2</span>).</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">EC2 terminal showing getent and dig resolving webserver.cloudlab.internal to the private IP</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Prove the zone is private</div>
+      <p>On your own PC (outside the VPC) run:</p>
+      <div class="cmd">nslookup webserver.cloudlab.internal</div>
+      <p>It fails, because the name exists only inside the associated VPC. This is the difference between a public and a private zone.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">The same name failing on your own PC (Non-existent domain)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout tip" style="margin-top: 16px">
+    <div class="callout-title">Part B Complete!</div>
+    <p>You created a private hosted zone, associated it with a VPC, and resolved friendly names from an EC2 instance while the same names stayed invisible to the internet.</p>
+  </div>
+</div>
+
+<!-- ══ VERIFICATION ══ -->
+<div class="section" id="verify">
+  <div class="section-header">
+    <span class="section-badge">Verification</span>
+    <span class="section-title">Lab Verification Checklist</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Part A — Public Hosted Zone</div>
+    <div class="verify-item"><div class="verify-check">A</div><div class="verify-text">Public hosted zone <strong>route53lab.com</strong> exists and shows 4 NS records and 1 SOA record</div></div>
+    <div class="verify-item"><div class="verify-check">A</div><div class="verify-text">A record <strong>www</strong>, CNAME record <strong>mail</strong> and TXT record exist</div></div>
+    <div class="verify-item"><div class="verify-check">A</div><div class="verify-text"><span class="inline-code">nslookup www.route53lab.com &lt;your NS&gt;</span> returns 203.0.113.10 with no domain purchase</div></div>
+    <div class="verify-item"><div class="verify-check">A</div><div class="verify-text">You can explain why the normal <span class="inline-code">nslookup</span> (no server) fails: no delegation</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Part B — Private Hosted Zone</div>
+    <div class="verify-item"><div class="verify-check">B</div><div class="verify-text">Private hosted zone <strong>cloudlab.internal</strong> is associated with your VPC</div></div>
+    <div class="verify-item"><div class="verify-check">B</div><div class="verify-text">A records <strong>webserver</strong> and <strong>dbserver</strong> exist in the private zone</div></div>
+    <div class="verify-item"><div class="verify-check">B</div><div class="verify-text">From the EC2 instance, <strong>webserver.cloudlab.internal</strong> resolves to its private IP</div></div>
+    <div class="verify-item"><div class="verify-check">B</div><div class="verify-text">From your own PC, the same name does <strong>not</strong> resolve</div></div>
+  </div>
+</div>
+
+<!-- ══ CLEANUP ══ -->
+<div class="section" id="cleanup">
+  <div class="section-header">
+    <span class="section-badge">Cleanup</span>
+    <span class="section-title">Delete Lab Resources</span>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Save Money — Delete Everything the Same Day</div>
+    <p>Hosted zones cost about $0.50 per month each and are not free-tier. Delete both zones and the EC2 instance as soon as the lab ends.</p>
+  </div>
+
+  <div class="steps-wrap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Delete the records you created</div>
+      <p>A hosted zone cannot be deleted until all records <strong>except NS and SOA</strong> are removed. In each zone, select the A, CNAME and TXT records you added and click <strong>Delete record</strong>.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">Delete both hosted zones</div>
+      <p>Select <strong>route53lab.com</strong> → <strong>Delete zone</strong> → type <span class="inline-code">delete</span> to confirm. Repeat for <strong>cloudlab.internal</strong>.</p>
+      <div class="screenshot-box">
+        <div class="ss-label">Screenshot Here</div>
+        <div class="ss-desc">Hosted zones list empty after deletion</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Terminate the EC2 instance</div>
+      <p>EC2 → Instances → select <strong>dns-lab-vm</strong> → Instance state → <strong>Terminate instance</strong>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUMMARY ══ -->
+<div class="section" id="summary">
+  <div class="section-header">
+    <span class="section-badge">Summary</span>
+    <span class="section-title">What Did We Learn?</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">AWS Route 53 vs Azure DNS</div>
+    <table class="data-table">
+      <thead><tr><th>Feature</th><th>AWS Route 53</th><th>Azure DNS</th></tr></thead>
+      <tbody>
+        <tr><td>Public zone name</td><td>Public hosted zone</td><td>DNS zone</td></tr>
+        <tr><td>Private zone name</td><td>Private hosted zone (associate VPCs)</td><td>Private DNS zone (link VNets)</td></tr>
+        <tr><td>Name servers per public zone</td><td>4 (awsdns, on 4 different TLDs)</td><td>4 (azure-dns, on 4 different TLDs)</td></tr>
+        <tr><td>Auto-registration of VMs</td><td>No</td><td>Yes (VNet link with auto-registration)</td></tr>
+        <tr><td>Test without a domain</td><td>Query the NS directly</td><td>Query the NS directly</td></tr>
+        <tr><td>Internal resolver address</td><td>VPC network address + 2</td><td>168.63.129.16</td></tr>
+        <tr><td>Is it free?</td><td>No: about $0.50 per zone per month</td><td>No: about $0.50 per zone per month</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lab Completion Checklist</div>
+    <ul class="checklist">
+      <li>Created public hosted zone <strong>route53lab.com</strong></li>
+      <li>Added A, CNAME and TXT records</li>
+      <li>Tested the records by querying a Route 53 name server directly</li>
+      <li>Explained why delegation is needed for the internet to find the zone</li>
+      <li>Created private hosted zone <strong>cloudlab.internal</strong> for the VPC</li>
+      <li>Resolved the private names from an EC2 instance</li>
+      <li>Confirmed the private names do not resolve from outside</li>
+      <li>Deleted records, both hosted zones and the EC2 instance</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /page-wrap -->
+
+</body>
+</html>
