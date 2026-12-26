@@ -14,6 +14,8 @@ By **Sahil Kumar** · AWS Certified Solutions Architect – Associate
 
 **Practice:** [AWS Practice Question Bank](question-bank/) — 70 multiple-choice and 30 short-answer questions, with an answer key at the end.
 
+**Written exam:** [AWS Written Exam Question Bank](question-bank/written/) — 2, 4 and 7-mark questions in the exam pattern, with answer points.
+
 ## Contents
 
 ### 00 · Introduction to Cloud Computing
@@ -115,6 +117,10 @@ detection.
 [AWS Practice Question Bank](question-bank/) — 70 multiple-choice and 30
 short-answer questions on chapters 00 to 15. Write your answers first, then
 check the answer key at the end.
+
+[AWS Written Exam Question Bank](question-bank/written/) — 85 written questions
+in the exam pattern (Section A 2 marks, Section B 4 marks, Section C 7 marks),
+with answer points for every question.
 
 ## Still to Come
 

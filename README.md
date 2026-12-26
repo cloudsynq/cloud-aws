@@ -36,6 +36,8 @@ with **Ctrl + P → Save as PDF**.
 
 **Practice:** [AWS Practice Question Bank](https://cloudsynq.github.io/cloud-aws/question-bank/) — 70 multiple-choice and 30 short-answer questions with an answer key.
 
+**Written exam:** [AWS Written Exam Question Bank](https://cloudsynq.github.io/cloud-aws/question-bank/written/) — 2, 4 and 7-mark questions with answer points.
+
 **Coming up:** Backup & DR · CloudFormation · Cost Explorer & Well-Architected · Migration · Revision
 
 ---
